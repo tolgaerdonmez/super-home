@@ -15,17 +15,20 @@ function writeJson(root: string, rel: string, data: unknown) {
   fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
 }
 
-test("needs-setup shows onboarding prompt on desktop page and leaves thread list intact", async ({ desk, t3 }) => {
+test("desktop has no Superagents sidebar button; thread list stays; onboarding prompt is in the Setup tab", async ({ desk, t3 }) => {
   fs.cpSync(MOD_DIR, path.join(desk.own, "superagents"), { recursive: true });
-  await t3.page.getByRole("button", { name: /Superagents/ }).first().click();
-  const page = t3.frame("page", "superagents");
-  await expect(page.locator("#onboarding-prompt")).toBeVisible();
-  await expect(page.locator("#onboarding-prompt")).toHaveValue(/tolgaerdonmez\/super-home/);
-  await expect(page.getByRole("button", { name: "Copy prompt" })).toBeVisible();
   await expect(t3.row("alpha")).toBeVisible();
+  await expect(t3.page.locator('[data-mod-entry="superagents"]')).toHaveCount(0);
+  await expect(t3.page.getByRole("button", { name: /Superagents/ })).toHaveCount(0);
+  await t3.openMenus();
+  await t3.page.getByRole("button", { name: "Customize…" }).click();
+  const box = t3.page.frameLocator("[data-mod-settings] iframe").frameLocator("iframe");
+  await expect(box.locator("#settings-onboarding-prompt")).toBeVisible();
+  await expect(box.locator("#settings-onboarding-prompt")).toHaveValue(/tolgaerdonmez\/super-home/);
+  await expect(box.getByRole("button", { name: "Copy prompt" })).toBeVisible();
 });
 
-test("decisions:false hides decision counts even when decisions/ files exist", async ({ desk, t3 }) => {
+test("decisions:false is shown off in Setup and no decision badge appears on desktop", async ({ desk, t3 }) => {
   const root = path.join(desk.home, "home-copy"), { threads } = world();
   writeJson(root, "agents/main/threads.json", { active: { id: `t3:${threads.alpha}` }, workers: {} });
   writeJson(root, "agents/main/decisions/card-1.json", {
@@ -33,12 +36,13 @@ test("decisions:false hides decision counts even when decisions/ files exist", a
   });
   desk.data("superagents", "settings.json", { home: root, decisions: false, autoGroupByParent: true, onboarded: true });
   fs.cpSync(MOD_DIR, path.join(desk.own, "superagents"), { recursive: true });
-  const btn = t3.page.getByRole("button", { name: /Superagents/ }).first();
-  await btn.click();
-  const page = t3.frame("page", "superagents");
-  await expect(page.locator('[data-of="main"]')).toBeVisible();
-  await expect(page.locator('[data-of="main"] .count')).toBeHidden();
-  await expect(btn).not.toContainText("1");
+  await expect(t3.page.locator('[data-mod-entry="superagents"]')).toHaveCount(0);
+  await expect(t3.page.getByRole("button", { name: /Superagents/ })).toHaveCount(0);
+  await t3.openMenus();
+  await t3.page.getByRole("button", { name: "Customize…" }).click();
+  const box = t3.page.frameLocator("[data-mod-settings] iframe").frameLocator("iframe");
+  await box.getByRole("tab", { name: "Setup" }).click();
+  await expect(box.getByRole("button", { name: "Off", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("server merges T3 parent child threads when autoGroupByParent is true and skips when false", async () => {

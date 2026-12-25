@@ -1,6 +1,6 @@
 # Superagents
 
-A standalone [`t3-forge`](https://github.com/tolgaerdonmez/t3-forge) mod for T3 Code (v2.0.0). It groups worker threads under their superagent in T3 Code's sidebar, draws each superagent as a small status figure, and adds a desktop and phone overview page. It works **without** a decision inbox.
+A standalone [`t3-forge`](https://github.com/tolgaerdonmez/t3-forge) mod for T3 Code (v2.0.1). It groups worker threads under their superagent in T3 Code's sidebar, draws each superagent as a small status figure, and adds a phone start page. It works **without** a decision inbox and has no button at the bottom of the desktop sidebar.
 
 ![Superagents in T3 Code: grouped superagent and worker rows with figures beside a chat answer and a decisions card.](../../../../docs/pictures/superagents-desktop.png)
 
@@ -10,13 +10,13 @@ The chat card and line above the composer in this screenshot come from the optio
 
 - **Sidebar thread list.** Workers listed in `<home>/agents/<name>/threads.json` (and, by default, child threads with T3 Code `parent` metadata) appear under their superagent. A row summarizes worker states in words, can fold its workers, and offers `Show`, `Sort` and `Customize…` in the filter menu. Move a superagent with drag or `Alt+↑`/`Alt+↓` to keep your own order.
 - **Status figures.** Every superagent gets a figure whose pose shows how it stands: working, waiting for you, failed, idle, or watching while its workers work. It appears in the thread list and beside the latest assistant answer in the superagent's chat. Signs, colors, movement and visibility can be changed per superagent.
-- **Overview page (`page`) and phone start page (`start`).** A yard of walking figures shows each superagent with its state, open decisions (when enabled) and waiting workers. On a phone it opens as a start page; tap a figure for its sheet with **Open chat**, decisions and workers.
+- **Phone start page (`start`).** A yard of walking figures shows each superagent with its state, open decisions (when enabled) and waiting workers. On a phone it opens as a start page; tap a figure for its sheet with **Open chat**, decisions and workers. On desktop the mod has no sidebar button; the thread list and **Customize… → Superagents** are its places.
 - **Settings (`settings`).** The **Superagents** and **Workers** tabs lay out each row by dragging or arrow keys between Top, Middle, Bottom and Hidden, with compact/normal/roomy density. **Figures** controls movement and figure assignment. **Setup** holds the home folder, decision-inbox mode, parent grouping and onboarding prompt.
-- **Setup screen.** If `home` is missing or has no `agents/` folder, the overview page switches to a setup screen with the onboarding prompt ready to copy into a T3 Code chat.
+- **Setup screen.** If `home` is missing or has no `agents/` folder, the **Setup** tab (opened from **Customize… → Superagents**; it opens Setup automatically in that state) and the phone start page show the onboarding prompt ready to copy into a T3 Code chat.
 
-| Needs-setup screen | Customize dialog |
-| --- | --- |
-| ![Setup screen with the copy-paste onboarding prompt](../../../../docs/pictures/superagents-setup.png) | ![Customize dialog with row layout lanes](../../../../docs/pictures/superagents-settings.png) |
+| Customize dialog (Setup tab holds home folder, decisions and onboarding prompt) |
+| --- |
+| ![Customize dialog with row layout lanes](../../../../docs/pictures/superagents-settings.png) |
 
 <p><img src="../../../../docs/pictures/superagents-mobile.png" alt="Superagents start page on a phone with status figures" width="300"></p>
 
@@ -24,7 +24,7 @@ The chat card and line above the composer in this screenshot come from the optio
 
 Superagents does **not** require the optional [Decisions mod](../decisions/README.md) or `tools/decisions/`.
 
-The `decisions` setting is `"auto"` (default), `true`, or `false`. `"auto"` turns decision support on only when `<home>/tools/decisions/` or an `agents/*/decisions/` folder exists. When active, the overview page and phone sheet show decision counts and link to the Decisions mod when it is installed. With it off, every other feature works the same.
+The `decisions` setting is `"auto"` (default), `true`, or `false`. `"auto"` turns decision support on only when `<home>/tools/decisions/` or an `agents/*/decisions/` folder exists. When active, the phone start page and its sheet show decision counts and link to the Decisions mod when it is installed. With it off, every other feature works the same.
 
 ## Places
 
@@ -32,15 +32,14 @@ The `decisions` setting is `"auto"` (default), `true`, or `false`. `"auto"` turn
 | --- | --- | --- |
 | `list` | `threads.js` | Sidebar rows for superagents and their workers |
 | `beside` | `beside.js` | Figure beside the latest answer in a superagent's chat |
-| `start` | `yard.html` | Phone start page with the figure yard |
-| `page` | `yard.html` | Desktop overview page with the figure yard |
-| `settings` | `settings.html` | Row layout, figures and setup tabs |
+| `start` | `yard.html` | Phone start page with the figure yard (on desktop it is not a sidebar button) |
+| `settings` | `settings.html` | Row layout, figures and setup tabs (from **Customize…**) |
 
 ## Permissions (`uses`)
 
 - `threads`: reads thread titles, states, projects, timestamps and `parent` metadata to group workers and draw live status.
-- `open-thread`: opens the selected superagent or worker thread from the overview page and phone sheet.
-- `open-mods`: opens the optional Decisions mod page from the overview page or phone sheet.
+- `open-thread`: opens the selected superagent or worker thread from the phone start page and its sheet.
+- `open-mods`: opens the optional Decisions mod page from the phone start page or its sheet.
 
 ## Install
 
@@ -71,7 +70,7 @@ Runtime configuration lives in `~/.t3-forge/data/superagents/settings.json` (or 
 }
 ```
 
-- `home`: absolute path to the plain-file home folder with `agents/`. A missing or invalid path opens the setup screen. The optional `.superhome.json` marker is shown as found/missing in Setup.
+- `home`: absolute path to the plain-file home folder with `agents/`. A missing or invalid path opens the setup screen in the Setup tab (and on the phone start page). The optional `.superhome.json` marker is shown as found/missing in Setup.
 - `decisions`: `"auto"` (default), `true`, or `false` — see above. Never required.
 - `autoGroupByParent`: `true` (default) groups child threads launched by a superagent using T3 Code's `parent` metadata, even without post-tool hooks.
 - `onboarded`: boolean recorded when guided setup has run; it does not change grouping.

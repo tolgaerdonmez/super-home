@@ -87,7 +87,7 @@ Set it up once per clone with `cd tools/decisions && bun install --frozen-lockfi
 Neither mod requires the other.
 
 - **Superagents + Decisions:** the [Superagents mod](../superagents/README.md) setting `decisions: "auto"` (default) detects `tools/decisions/` or `agents/*/decisions/`, shows decision counts in its overview/phone yard, and links to this mod's page. With Decisions enabled and a decision card in the current conversation, the composer line appears.
-- **Superagents without Decisions:** its `decisions` setting can be `false`; grouping, figures and the overview page still work.
+- **Superagents without Decisions:** its `decisions` setting can be `false`; grouping, figures and the phone start page still work.
 - **Decisions without Superagents:** the inbox, focus window and line still work on their own against the same home folder.
 
 ## Docs and license

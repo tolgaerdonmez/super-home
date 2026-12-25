@@ -23,7 +23,7 @@
 
 Details and more screenshots are in each mod README.
 
-- **`orchestrators/t3/mods/superagents/`** — a standalone `t3-forge` mod for T3 Code (thread grouping, customizable rows, expressive status figures, desktop/mobile overview page, guided setup screen). Works **completely without a decision inbox**.
+- **`orchestrators/t3/mods/superagents/`** — a standalone `t3-forge` mod for T3 Code (thread grouping, customizable rows, expressive status figures, phone start page, guided Setup tab; no desktop sidebar button). Works **completely without a decision inbox**.
 - **`orchestrators/t3/mods/decisions/` + `tools/decisions/`** — optional decision inbox mod, CLI, and web screen.
 
 ## Quick start (agent-first)
@@ -40,7 +40,7 @@ Or install just the `superagents` mod via [`t3-forge`](https://github.com/tolgae
 node cli/main.ts install https://github.com/tolgaerdonmez/super-home --folder orchestrators/t3/mods/superagents --json
 ```
 
-When opened without a configured home folder, the mod shows a setup screen with the exact onboarding prompt above.
+When opened without a configured home folder, the **Setup** tab (**Customize… → Superagents**) and the phone start page show a setup screen with the exact onboarding prompt above.
 
 ## Structure
 
