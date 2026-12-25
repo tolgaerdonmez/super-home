@@ -2,6 +2,9 @@
 
 A plain-file workspace template for running **superagents** and worker threads across coding-agent orchestrators (T3 Code, Pi, Claude Code, Codex). It keeps the same layout as a personal `home` repo and bundles:
 
+<img src="docs/pictures/features.png" width="100%" alt="super-home feature map: Superagents, Worker threads, optional Decision inbox, Project management, Memory and preferences, Wiki and knowledge, Rules and hooks, Orchestrators and T3 mods, Onboarding and upgrades">
+
+
 - **`orchestrators/t3/mods/superagents/`** — a standalone `t3-forge` mod for T3 Code (thread grouping, customizable rows, expressive status figures, desktop/mobile overview page, guided setup screen). Works **completely without a decision inbox**.
 - **`orchestrators/t3/mods/decisions/` + `tools/decisions/`** — optional decision inbox mod, CLI, and web screen.
 
