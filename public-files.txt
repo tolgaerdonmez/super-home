@@ -3,7 +3,6 @@
 # A trailing slash means the whole folder.
 README.md
 AGENTS.md
-CLAUDE.md
 LICENSE
 .gitignore
 .superhome.json
