@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760" role="img" aria-labelledby="title-dark desc-dark">
+<title id="title-dark">How super-home runs a superagent&#x27;s work</title>
+<desc id="desc-dark">You paste one setup prompt and start a superagent with /main. The superagent delegates work to real worker threads in their own harnesses, which work in local project folders and write reports; workers ask the optional decision inbox only when a choice is yours, cards appear in the T3 Code mods or phone inbox, and hooks track threads and save everything in git as [home]/[private] with a secret scan. On first run one prompt guides the agent to ask seven questions, write the home folder and mod settings, and light up the mod; updates come via t3-forge and schemaVersion.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#58a6ff"/></marker><marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9198a1"/></marker></defs>
+<rect x="370" y="16" width="260" height="86" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="500" y="44" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#f0f6fc" text-anchor="middle">You (owner)</text>
+<text x="500" y="66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#9198a1" text-anchor="middle">one prompt sets everything up</text>
+<text x="500" y="85" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#9198a1" text-anchor="middle">answers the cards that are yours</text>
+<path d="M500,102 L500,168" fill="none" stroke="#58a6ff" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="518" cy="121" r="11" fill="#58a6ff"/>
+<text x="518" y="125.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0d1117" text-anchor="middle">1</text>
+<text x="534" y="117" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#9198a1">paste the setup prompt</text>
+<text x="534" y="132" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#9198a1">then <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">/main</tspan> claims the role</text>
+<rect x="30" y="138" width="700" height="470" rx="14" fill="none" stroke="#656c76" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="48" y="161" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#9198a1">Your super-home folder — plain files + git (home&#x27;s layout)</text>
+<rect x="350" y="176" width="300" height="132" rx="10" fill="#10263d" stroke="#58a6ff" stroke-width="2"/>
+<text x="500" y="205" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#f0f6fc" text-anchor="middle">Superagent <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700" font-size="14.5">/main</tspan></text>
+<text x="500" y="228" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#f0f6fc" text-anchor="middle">one role per folder · starts with /main</text>
+<text x="500" y="250" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#9198a1" text-anchor="middle">backlog · notes · archive · custom</text>
+<text x="500" y="271" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#9198a1" text-anchor="middle">memory: USER.md · MEMORY.md</text>
+<text x="500" y="292" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#9198a1" text-anchor="middle">knowledge: project docs · wiki*</text>
+<rect x="55" y="176" width="265" height="140" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="187" y="204" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#f0f6fc" text-anchor="middle">Projects &amp; planning</text>
+<text x="187" y="228" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.7" font-weight="400" fill="#9198a1" text-anchor="middle">backlog is the board · archive done</text>
+<text x="187" y="249" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.8" font-weight="400" fill="#9198a1" text-anchor="middle">projects/ · worktrees/ · tmp/</text>
+<text x="187" y="271" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.7" font-weight="400" fill="#9198a1" text-anchor="middle">a project&#x27;s own AGENTS.md wins</text>
+<text x="187" y="292" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.7" font-weight="400" fill="#9198a1" text-anchor="middle">reports &amp; specs stay with project</text>
+<rect x="55" y="356" width="265" height="234" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="187" y="385" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#f0f6fc" text-anchor="middle">Worker threads</text>
+<text x="187" y="404" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#9198a1" text-anchor="middle">real agent threads · own harnesses</text>
+<rect x="75" y="416" width="225" height="28" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1.5"/>
+<text x="187" y="435" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#f0f6fc" text-anchor="middle">brief in: task + context</text>
+<rect x="75" y="452" width="225" height="28" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1.5"/>
+<text x="187" y="471" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#f0f6fc" text-anchor="middle">report: tmp/&lt;task&gt;/report.md</text>
+<text x="187" y="501" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#9198a1" text-anchor="middle">Pi · Claude Code · Codex · Antigravity</text>
+<text x="187" y="521" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#9198a1" text-anchor="middle">T3 Code + Pi orchestrators</text>
+<text x="187" y="543" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#9198a1" text-anchor="middle">tracked: threads.json + parent fallback</text>
+<text x="187" y="565" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="400" fill="#9198a1" text-anchor="middle">claim · track · settle via hooks</text>
+<path d="M187,356 L187,320" fill="none" stroke="#58a6ff" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="205" cy="338" r="11" fill="#58a6ff"/>
+<text x="205" y="342.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0d1117" text-anchor="middle">3</text>
+<text x="222" y="343" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#9198a1">work in project</text>
+<rect x="350" y="328" width="300" height="126" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="500" y="354" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#f0f6fc" text-anchor="middle">Rules &amp; hooks</text>
+<text x="500" y="376" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.3" font-weight="400" fill="#9198a1" text-anchor="middle">AGENTS.md — contract every thread reads</text>
+<text x="500" y="395" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.3" font-weight="400" fill="#9198a1" text-anchor="middle">hooks/home.py: claim · track · settle · save</text>
+<text x="500" y="414" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.3" font-weight="400" fill="#9198a1" text-anchor="middle">context at start: role · USER.md · MEMORY.md</text>
+<text x="500" y="433" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.3" font-weight="400" fill="#9198a1" text-anchor="middle">[home]/[private] commits · secret scan on save</text>
+<rect x="350" y="470" width="300" height="120" rx="10" fill="#151b23" stroke="#656c76" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="500" y="496" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#f0f6fc" text-anchor="middle">Decision inbox <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">· optional</tspan></text>
+<text x="500" y="518" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#9198a1" text-anchor="middle">cards in T3 · CLI · phone inbox</text>
+<text x="500" y="537" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#9198a1" text-anchor="middle">page · panel · card · line above writing box</text>
+<text x="500" y="556" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#9198a1" text-anchor="middle">off / auto / on — Superagents never needs it</text>
+<path d="M390,308 L390,318 L335,318 L335,372 L322,372" fill="none" stroke="#58a6ff" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="335" cy="345" r="11" fill="#58a6ff"/>
+<text x="335" y="349.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0d1117" text-anchor="middle">2</text>
+<text x="400" y="322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="400" fill="#9198a1">delegate task</text>
+<path d="M320,416 L348,416" fill="none" stroke="#58a6ff" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="335" cy="398" r="11" fill="#58a6ff"/>
+<text x="335" y="402.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0d1117" text-anchor="middle">6</text>
+<path d="M320,540 L348,540" fill="none" stroke="#58a6ff" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="335" cy="522" r="11" fill="#58a6ff"/>
+<text x="335" y="526.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0d1117" text-anchor="middle">4</text>
+<path d="M650,540 L756,540" fill="none" stroke="#58a6ff" stroke-width="2" marker-end="url(#ah)"/>
+<circle cx="704" cy="540" r="11" fill="#58a6ff"/>
+<text x="704" y="544.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0d1117" text-anchor="middle">5</text>
+<text x="691" y="524" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle">shown in T3</text>
+<rect x="760" y="176" width="215" height="176" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="867.5" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#f0f6fc" text-anchor="middle">Orchestrators &amp; harnesses</text>
+<text x="867.5" y="220" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#9198a1" text-anchor="middle">agents run in their own harnesses</text>
+<text x="867.5" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#9198a1" text-anchor="middle">T3 Code + Pi orchestrators</text>
+<text x="867.5" y="263" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" font-weight="400" fill="#9198a1" text-anchor="middle">Pi · Claude Code · Codex · Antigravity</text>
+<text x="867.5" y="282" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="400" fill="#9198a1" text-anchor="middle">orchestrators/t3 + orchestrators/pi</text>
+<text x="867.5" y="301" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#9198a1" text-anchor="middle">t3-forge folders hot-reload mods</text>
+<text x="867.5" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#9198a1" text-anchor="middle">private mods in your home own/</text>
+<rect x="760" y="367" width="215" height="223" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="867.5" y="393" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#f0f6fc" text-anchor="middle">T3 Code window · mods</text>
+<text x="867.5" y="410" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" font-weight="400" fill="#9198a1" text-anchor="middle">the orchestrator UI you work in</text>
+<rect x="774" y="424" width="187" height="66" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1.5"/>
+<text x="867.5" y="444" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="600" fill="#f0f6fc" text-anchor="middle">Superagents mod — standalone</text>
+<text x="867.5" y="459" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="400" fill="#9198a1" text-anchor="middle">rows · figures · beside</text>
+<text x="867.5" y="474" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="400" fill="#9198a1" text-anchor="middle">page / start · setup screen</text>
+<rect x="774" y="500" width="187" height="48" rx="6" fill="#0d1117" stroke="#3d444d" stroke-width="1.5"/>
+<text x="867.5" y="519" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" font-weight="600" fill="#f0f6fc" text-anchor="middle">Decisions mod — optional</text>
+<text x="867.5" y="535" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="400" fill="#9198a1" text-anchor="middle">page · panel · card · line</text>
+<text x="867.5" y="565" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="400" fill="#9198a1" text-anchor="middle">from orchestrators/t3/mods</text>
+<text x="867.5" y="580" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="400" fill="#9198a1" text-anchor="middle">via t3-forge · hot reload</text>
+<text x="31" y="638" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#9198a1">First run — one prompt sets it up</text>
+<text x="969" y="638" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="400" fill="#9198a1" text-anchor="end">updates: mods via t3-forge · template via .superhome.json schemaVersion + UPGRADING.md</text>
+<rect x="30" y="650" width="225" height="66" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<circle cx="49" cy="674" r="10" fill="#58a6ff"/>
+<text x="49" y="678.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0d1117" text-anchor="middle">1</text>
+<text x="65" y="679" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.7" font-weight="600" fill="#f0f6fc">Install the mod</text>
+<text x="42" y="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.4" font-weight="400" fill="#9198a1">t3-forge install … superagents</text>
+<rect x="268" y="650" width="225" height="66" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<circle cx="287" cy="674" r="10" fill="#58a6ff"/>
+<text x="287" y="678.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0d1117" text-anchor="middle">2</text>
+<text x="303" y="679" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.7" font-weight="600" fill="#f0f6fc">needs-setup screen</text>
+<text x="280" y="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.4" font-weight="400" fill="#9198a1">copy-paste prompt → your T3 agent</text>
+<rect x="506" y="650" width="225" height="66" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<circle cx="525" cy="674" r="10" fill="#58a6ff"/>
+<text x="525" y="678.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0d1117" text-anchor="middle">3</text>
+<text x="541" y="679" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.7" font-weight="600" fill="#f0f6fc">Agent asks 7 questions</text>
+<text x="518" y="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.4" font-weight="400" fill="#9198a1">home · roles · grouping · inbox?</text>
+<rect x="744" y="650" width="225" height="66" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<circle cx="763" cy="674" r="10" fill="#58a6ff"/>
+<text x="763" y="678.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#0d1117" text-anchor="middle">4</text>
+<text x="779" y="679" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.7" font-weight="600" fill="#f0f6fc">Home + settings written</text>
+<text x="756" y="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.4" font-weight="400" fill="#9198a1">mod lights up; /main is ready</text>
+<text x="31" y="744" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" font-weight="400" fill="#9198a1">* Wiki &amp; knowledge: not in the template yet — add an empty wiki/ (wiki/index.md) for knowledge that spans projects.</text>
+</svg>
