@@ -4,7 +4,7 @@ An optional [`t3-forge`](https://github.com/tolgaerdonmez/t3-forge) mod for T3 C
 
 The mod reads the same records as the [decision page and CLI](../../../../tools/decisions/README.md) and sends answers through that page's server, so both follow the same rules.
 
-![Decisions inbox page with open cards](../../../../docs/pictures/decisions-inbox.png)
+![Decisions inbox page inside T3 Code with open cards](../../../../docs/pictures/decisions-inbox.png)
 
 ## What you get
 
@@ -16,7 +16,7 @@ The mod reads the same records as the [decision page and CLI](../../../../tools/
 
 | Light theme | Focus window in T3 Code |
 | --- | --- |
-| ![Decisions inbox in light theme](../../../../docs/pictures/decisions-inbox-light.png) | ![Decisions focus window in T3 Code](../../../../docs/pictures/decisions-window.png) |
+| ![Decisions inbox in T3 Code, light theme](../../../../docs/pictures/decisions-inbox-light.png) | ![Decisions focus window in T3 Code](../../../../docs/pictures/decisions-window.png) |
 
 <p><img src="../../../../docs/pictures/decisions-mobile.png" alt="Decisions one-card deck on a phone" width="300"></p>
 

@@ -14,7 +14,7 @@
     </td>
     <td width="50%">
       <a href="orchestrators/t3/mods/decisions/README.md">
-        <img src="docs/pictures/decisions-inbox.png" alt="Decisions inbox page with open cards" width="100%">
+        <img src="docs/pictures/decisions-inbox.png" alt="Decisions inbox page inside T3 Code with open cards" width="100%">
       </a><br>
       <b>Decisions</b> (optional) — <a href="orchestrators/t3/mods/decisions/README.md">mod README</a>
     </td>
