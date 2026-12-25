@@ -5,9 +5,27 @@ A plain-file workspace template for running **superagents** and worker threads a
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/features-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/pictures/features-light.svg">
-  <img alt="How super-home runs a superagent's work: You hand one setup prompt to the superagent /main, which delegates to worker threads in their own harnesses. Workers use local project folders and write reports; when a choice is yours they ask the optional decision inbox, whose cards appear in T3 Code or the phone inbox. Rules and hooks track threads and save changes, and the Superagents and optional Decisions mods live in the T3 Code window. A four-step first run shows install, needs-setup prompt, seven questions, then home and settings written." src="docs/pictures/features-light.svg" width="900">
+  <img alt="super-home is an orchestrator-agnostic workspace of plain files and git: source of truth for superagents and workers, with T3 Code mods included today, an optional decision inbox, and wiki knowledge included." src="docs/pictures/features-light.svg" width="900">
 </picture>
 
+<table>
+  <tr>
+    <td width="50%">
+      <a href="orchestrators/t3/mods/superagents/README.md">
+        <img src="docs/pictures/superagents-desktop.png" alt="Superagents mod in T3 Code: grouped superagent and worker threads, status figures and a decision card" width="100%">
+      </a><br>
+      <b>Superagents</b> — <a href="orchestrators/t3/mods/superagents/README.md">mod README</a>
+    </td>
+    <td width="50%">
+      <a href="orchestrators/t3/mods/decisions/README.md">
+        <img src="docs/pictures/decisions-inbox.png" alt="Decisions inbox page with open cards" width="100%">
+      </a><br>
+      <b>Decisions</b> (optional) — <a href="orchestrators/t3/mods/decisions/README.md">mod README</a>
+    </td>
+  </tr>
+</table>
+
+Details and more screenshots are in each mod README.
 
 - **`orchestrators/t3/mods/superagents/`** — a standalone `t3-forge` mod for T3 Code (thread grouping, customizable rows, expressive status figures, desktop/mobile overview page, guided setup screen). Works **completely without a decision inbox**.
 - **`orchestrators/t3/mods/decisions/` + `tools/decisions/`** — optional decision inbox mod, CLI, and web screen.
@@ -38,6 +56,7 @@ When opened without a configured home folder, the mod shows a setup screen with 
 - `tools/decisions/` — optional decision inbox CLI, web screen, and worker plugin
 - `tools/t3-plugins/` — mod test runner (`run`) and Playwright test suite (`test/`)
 - `docs/` — [for-agents.md](docs/for-agents.md), [ONBOARDING.md](docs/ONBOARDING.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [UPGRADING.md](docs/UPGRADING.md)
+- `wiki/index.md` — general knowledge that helps more than one project (`wiki/scratch/` for drafts and private notes)
 
 ## License
 

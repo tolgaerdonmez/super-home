@@ -17,7 +17,7 @@ Ask these in normal T3 Code chat (no decision inbox required) before creating fi
    - `threads.json` only
 5. **Optional Decision Inbox**
    - `(Recommended)` Skip for now (`superagents` works standalone)
-   - Include `tools/decisions/` + `orchestrators/t3/mods/decisions/`
+   - Include `tools/decisions/` + `orchestrators/t3/mods/decisions/` (needs `bun`; the user approves a second mod prompt in T3 Code)
 6. **T3 Code settings (`~/.t3/userdata/settings.json`)**
    - `(Recommended)` Leave untouched
    - Show proposed diff first, then apply (`python3 hooks/home.py t3 apply`)

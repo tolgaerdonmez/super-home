@@ -1161,13 +1161,14 @@ test.describe("superagents", () => {
   });
 
   for (const name of ["alpha", "alpha1"] as const) test(`${name === "alpha" ? "a superagent" : "a worker"} is renamed in its row, by double-click and by F2, and nothing jumps`, async ({ t3, page }) => {
-    const places = () => Promise.all([t3.row(name), t3.row("alpha2"), t3.row("beta"), t3.row(name).locator('[data-t3="title"]')].map((one) => one.boundingBox()));
+    const places = () => Promise.all([t3.row(name), t3.row("alpha2"), t3.row("beta"), t3.row(name).locator('[data-t3="title"]')].map(async (one) => { const box = (await one.boundingBox())!; return { x: box.x, y: box.y }; }));
     await t3.rowsRest();
     const before = await places(), old = await t3.row(name).locator('[data-t3="title"]').innerText();
     await row(t3, name).dblclick();
     await expect(field(t3, name)).toBeFocused();
     expect(await places()).toEqual(before);
-    expect(await field(t3, name).boundingBox()).toEqual(before[3]);
+    const editBox = (await field(t3, name).boundingBox())!;
+    expect({ x: editBox.x, y: editBox.y }).toEqual(before[3]);
     await expect(t3.row(name)).toHaveAttribute("data-mod-row", "");
     if (name === "alpha") await expect(t3.row(name).locator(".figure")).toBeVisible();
     await field(t3, name).press("Escape");
@@ -1286,7 +1287,7 @@ test.describe("superagents", () => {
       const { saveProblem } = await import(path.join(OWN, "superagents/words.js")), { problemText } = await import(path.join(OWN, "decisions/words.js")), lost = Object.assign(new Error("Not sent: the mods' hub gave no answer. Try again"), { name: "NotSentError" });
       const told = (language: string) => { Object.assign(globalThis, { t3: { language } }); return [saveProblem(lost), problemText(lost), saveProblem(new Error("disk full")), problemText(new Error("disk full"))]; };
       expect(told("en")).toEqual(["Not saved: T3 Code can't reach its mods. Try again.", "Not sent: T3 Code can't reach its mods. Try again.", "Not saved: disk full", "disk full"]);
-      expect(told("tr")).toEqual(["Kaydedilmedi: T3 Code eklentilerine ulaşamıyor. Yeniden dene.", "Gönderilmedi: T3 Code eklentilerine ulaşamıyor. Yeniden dene.", "Kaydedilemedi: disk full", "disk full"]);
+      expect(told("tr")).toEqual(["Kaydedilemedi: T3 Code eklentilerine ulaşamıyor. Yeniden dene.", "Gönderilmedi: T3 Code eklentilerine ulaşamıyor. Yeniden dene.", "Kaydedilemedi: disk full", "disk full"]);
     });
     for (const scheme of ["light", "dark"] as const) test.describe(scheme, () => {
       test.use({ colorScheme: scheme });

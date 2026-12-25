@@ -11,6 +11,7 @@ Reading this file gives you no role. A thread becomes a superagent only when the
 - `orchestrators/`: how to run agents and workers in each tool (`t3/`, `pi/`), plus T3 Code mods in `orchestrators/t3/mods/`.
 - `hooks/home.py`: role claiming, worker tracking (`track`, `settle`), saving, and optional hooks.
 - `tools/decisions/`: optional decision inbox (not required by the `superagents` mod).
+- `wiki/index.md`: general knowledge that helps in more than one project. `wiki/scratch/`: drafts and private notes.
 - `projects/`, `worktrees/`, `tmp/`: local only, never committed here.
 
 ## Rules

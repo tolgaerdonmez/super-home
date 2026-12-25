@@ -12,7 +12,7 @@ import { Saver } from "./save.ts";
 import { type Tailnet, tailnet } from "./tailnet.ts";
 import { themeCss } from "./theme.ts";
 
-export const PORT = 4390;
+export const PORT = Number(process.env.DECISIONS_PORT) || 4390;
 const here = import.meta.dir;
 const IMAGE = /\.(png|jpe?g|webp|gif)$/i;
 const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);

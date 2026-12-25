@@ -5,6 +5,7 @@
 ## Core concepts
 
 - **Home folder:** plain files (`AGENTS.md`, `USER.md`, `MEMORY.md`, `agents/<name>/`).
+- **Knowledge:** project-specific docs live in each project; knowledge that helps more than one project lives in `wiki/index.md` (`wiki/scratch/` for drafts).
 - **Role claiming:** `python3 hooks/home.py claim <name>` writes `active.id = "t3:<threadId>"` into `agents/<name>/threads.json`.
 - **Worker tracking:**
   - Primary source: `agents/<name>/threads.json` (`workers`, `settled`), updated by `hooks/home.py` hooks, `orchestrators/pi/extension.ts`, or `hooks/home.py track|settle`.

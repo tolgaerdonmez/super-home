@@ -63,7 +63,17 @@ CONTEXT_LIMIT = 9000  # characters; tools truncate longer hook output
 
 
 def has_decisions():
-    return (INBOX / "cli.ts").is_file()
+    if not (INBOX / "cli.ts").is_file():
+        return False
+    marker = HOME / ".superhome.json"
+    if marker.is_file():
+        try:
+            flag = json.loads(marker.read_text()).get("decisions")
+            if isinstance(flag, bool):
+                return flag
+        except (OSError, ValueError):
+            pass
+    return True
 
 T3 = "mcp__t3-code__"
 # T3 tools that act on an existing thread, named by `threadId`.
@@ -301,6 +311,9 @@ def cmd_save(args):
                 fail(f"Nothing saved: {', '.join(missing)} is not in home. A path counts from the folder you are in.")
             paths = [p for p in paths if any(p == w or p.startswith(w + "/") for w in wanted)]
         commit(message, paths)
+        if not has_remote():
+            print("committed locally (no remote configured)")
+            return
         error = push()
     if error:
         fail(f"Committed, but NOT pushed: {error}")
@@ -805,7 +818,13 @@ def cmd_t3(args):
 
     cli = os.environ.get("T3CODE_CLI_PATH") or str(Path.home() / ".t3/bin/t3")
     failed = False
-    for project in json.loads((T3_FILES / "projects.json").read_text()):
+    projects_file = T3_FILES / "projects.json"
+    if projects_file.exists():
+        projects = json.loads(projects_file.read_text())
+    else:
+        projects = []
+        print("No projects file at orchestrators/t3/projects.json. Add projects in T3 Code or create orchestrators/t3/projects.json.")
+    for project in projects:
         folder = Path(project["path"].replace("{home}", str(HOME))).expanduser()
         if not folder.is_dir():
             print(f"{project['title']}: skipped, {folder} is not on this machine")

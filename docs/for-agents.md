@@ -15,7 +15,7 @@ Your user wants to set up a `super-home` workspace and the standalone `superagen
 3. **Create the home folder** (after the user answers):
    - Copy or clone this template into the chosen path (default `~/super-home`).
    - Write `.superhome.json` with `schemaVersion: 1` and `decisions: <true|false>`.
-   - Create `agents/<name>/` for each requested superagent using `templates/agent/` (keep `agents/main/`).
+   - Create `agents/<name>/` for each requested superagent using `templates/agent/` (keep `agents/main/`); replace `<agent-name>` in `role.md` with the agent's name.
    - Run `python3 hooks/home.py setup` to initialize git hooks and local folders (`projects/`, `worktrees/`, `tmp/`).
    - If the user opted into the optional decision inbox, run `cd tools/decisions && bun install --frozen-lockfile` and include `orchestrators/t3/mods/decisions/` during mod setup.
 4. **Configure the `superagents` mod:**
@@ -38,10 +38,14 @@ Your user wants to set up a `super-home` workspace and the standalone `superagen
      "start": true
    }
    ```
-5. **Install the mod** (if not already installed):
+   A custom `page` port is passed to the page server as `DECISIONS_PORT`; one page port serves one home.
+5. **Install the mod(s)** (if not already installed):
    Guide the user through `node cli/main.ts install https://github.com/tolgaerdonmez/super-home --folder orchestrators/t3/mods/superagents --json` (or `folders` in `~/.t3-forge/config.json` when developing from a local checkout).
+   If the user opted into the decision inbox, install it as a second mod:
+   `node cli/main.ts install https://github.com/tolgaerdonmez/super-home --folder orchestrators/t3/mods/decisions --json`
+   Each install waits for the user's approval: a prompt with the mod's rights appears in the T3 Code sidebar and the user must press Install there. The `decisions` mod has its own rights (`open-thread`, `open-link`, `writing-box`, `show-itself`) and therefore a second sidebar Install prompt. `bun` must be on the PATH of the process running the `t3-forge` hub, because the `decisions` server starts the page with `bun`.
 6. **Verify:**
    - Confirm `<home>/agents/` and `<home>/.superhome.json` exist.
    - Confirm `~/.t3-forge/data/superagents/settings.json` points to the exact path.
-   - Run `node cli/main.ts list --json` in `t3-forge` and verify `superagents` has no errors.
+   - Run `node cli/main.ts list --json` in `t3-forge` and verify every installed mod (`superagents`, and `decisions` if opted in) has no errors.
    - Tell the user to open `<home>` in T3 Code and run `/main` (or their first superagent's skill) in a new thread — it will appear in the `Superagents` mod right away.

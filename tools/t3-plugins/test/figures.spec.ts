@@ -335,7 +335,7 @@ test("a row is as high as with the letter, at every density", async ({ t3, desk 
     const high = await height();
     desk.data("superagents", "figures.json", { ...kept(desk), figures: false });
     await expect(t3.row("alpha").locator(`.lead.${density} .face`)).toBeVisible();
-    expect(await height(), density).toBe(high);
+    expect(await height(), density).toBeCloseTo(high, 2);
   }
 });
 

@@ -34,13 +34,15 @@ const START_AGAIN_MS = 30_000, FINAL = ["told", "applied"];
 
 export default ({ dataDir, send, status, watch }) => {
   const cfg = settings(dataDir);
-  const fallbackHome = path.resolve(import.meta.dirname, "../../../..");
-  const home = expandHome(cfg.home, dataDir) ?? fallbackHome;
+  const settingsFile = path.join(dataDir, "settings.json");
+  const home = expandHome(cfg.home, dataDir);
+  if (!home) throw new Error(`Set "home" in ${settingsFile} to your super-home folder.`);
+  // A copy of this folder without settings must never reach the real inboxes.
+  if (!fs.existsSync(path.join(home, "agents"))) throw new Error(`${home} has no agents/. Set "home" in ${settingsFile}.`);
   const toolDir = expandHome(cfg.toolDir, dataDir) ?? (fs.existsSync(path.join(home, "tools/decisions/screen/open.ts")) ? path.join(home, "tools/decisions") : path.resolve(import.meta.dirname, "../../../../tools/decisions"));
   const page = cfg.page ?? "http://127.0.0.1:4390";
   const start = cfg.start ?? true;
-  // A copy of this folder without settings must never reach the real inboxes.
-  if (!fs.existsSync(path.join(home, "agents"))) throw new Error(`${home} has no agents/. Set "home" in ${path.join(dataDir, "settings.json")}.`);
+  const pagePort = (() => { try { return new URL(page).port || "4390"; } catch { return "4390"; } })();
   let last = "", moving = false, startedAt = 0;
   const secondsFile = path.join(dataDir, "show.json");
   let seconds = SECONDS.find((one) => one === readJson(secondsFile)) ?? SHOW_SECONDS;
@@ -96,7 +98,7 @@ export default ({ dataDir, send, status, watch }) => {
       if (!start || Date.now() - startedAt < START_AGAIN_MS) return;
       startedAt = Date.now();
       // Starts the decisions page server, or does nothing when it is already running.
-      execFile("bun", [path.join(toolDir, "screen/open.ts")], { cwd: home, env: { ...process.env, DECISIONS_HOME: home } }, (error, out, problem) => { if (error) console.error(problem || error.message); void refresh(); });
+      execFile("bun", [path.join(toolDir, "screen/open.ts")], { cwd: home, env: { ...process.env, DECISIONS_HOME: home, DECISIONS_PORT: pagePort } }, (error, out, problem) => { if (error) console.error(problem || error.message); void refresh(); });
     }
   }
   // Which of the three looks of the window the reader tries.

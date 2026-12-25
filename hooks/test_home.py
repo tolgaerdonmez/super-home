@@ -32,6 +32,7 @@ class HomeTest(unittest.TestCase):
             shutil.rmtree(inbox)  # the real inboxes
         (self.home / "agents/main/threads.json").write_text("{}\n")
         (self.home / "agents/main/backlog.md").write_text("# Backlog\n")
+        (self.home / ".superhome.json").write_text(json.dumps({"schemaVersion": 1, "name": "super-home", "decisions": True}) + "\n")
         (self.home / "orchestrators/t3/local.json").write_text('{"homeProjectId": "home-id"}')
         self.git("init", "-q", "-b", "main")
         for key, value in {"user.name": "t", "user.email": "t@t", "commit.gpgsign": "false"}.items():
@@ -58,7 +59,7 @@ class HomeTest(unittest.TestCase):
 
     def run_home(self, *args, thread="A", payload=None, cwd=None, extra=None):
         env = {k: v for k, v in os.environ.items()
-               if k not in ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "T3CODE_THREAD_ID")}
+               if k not in ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "T3CODE_THREAD_ID", "DECISIONS_HOME", "SUPER_HOME")}
         env["T3CODE_HOME"] = str(self.temp / "t3")  # never this Mac's own T3 Code
         if thread:
             env["T3CODE_THREAD_ID"] = thread
@@ -367,7 +368,8 @@ class HomeTest(unittest.TestCase):
         self.assertIn("without a decision in the inbox: job", stop.stderr)
         done = subprocess.run(["bun", "tools/decisions/cli.ts", "ask", "job-go", "--task", "job", "--question", "Go?",
                                "--why", "Ready.", "--open", "--agent", "main"], cwd=self.home, capture_output=True,
-                              text=True, env={k: v for k, v in os.environ.items() if k != "T3CODE_THREAD_ID"})
+                              text=True, env={k: v for k, v in os.environ.items()
+                                              if k not in ("T3CODE_THREAD_ID", "DECISIONS_HOME", "SUPER_HOME")})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.run_home("save", "asked")
         self.assertEqual(self.run_home("hook", "stop").returncode, 0)
@@ -488,6 +490,20 @@ class HomeTest(unittest.TestCase):
         self.assertEqual(failed.returncode, 1)
         self.assertIn("NOT pushed", failed.stderr)
 
+    def test_save_without_remote_commits_locally(self):
+        self.git("remote", "remove", "origin")
+        self.assertEqual(self.run_home("claim", "main").returncode, 0)
+        (self.home / "MEMORY.md").write_text("new")
+        (self.home / "README.md").write_text("new")
+        saved = self.run_home("save", "local only")
+        self.assertEqual(saved.returncode, 0, saved.stderr)
+        self.assertIn("committed locally (no remote configured)", saved.stdout)
+        self.assertEqual(self.git("log", "-2", "--format=%s").stdout.split("\n")[:2],
+                         ["[private] local only", "[home] local only"])
+        self.assertEqual(self.git("status", "--porcelain").stdout, "")
+        stopped = self.run_home("hook", "stop")
+        self.assertEqual(stopped.returncode, 0, stopped.stderr)
+
     # T3 Code settings
 
     def test_t3_apply_changes_only_listed_settings(self):
@@ -510,6 +526,18 @@ class HomeTest(unittest.TestCase):
         self.assertEqual((self.temp / "calls").read_text(), f"project add {self.home} --title a\n")
         self.assertEqual(self.run_home("t3", "check", extra=extra).returncode, 0)
 
+    def test_t3_apply_without_projects_file_succeeds(self):
+        data = self.temp / "t3/userdata"
+        data.mkdir(parents=True)
+        (data / "settings.json").write_text("{}")
+        projects = self.home / "orchestrators/t3/projects.json"
+        if projects.exists():
+            projects.unlink()
+        extra = {"T3CODE_HOME": str(self.temp / "t3")}
+        applied = self.run_home("t3", "apply", extra=extra)
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assertIn("orchestrators/t3/projects.json", applied.stdout)
+
     def test_t3_apply_keeps_the_users_providers(self):
         data = self.temp / "t3/userdata"
         data.mkdir(parents=True)
@@ -527,6 +555,43 @@ class HomeTest(unittest.TestCase):
         self.assertEqual(pi_worker["driver"], "pi")
         self.assertEqual(worker["accentColor"], "red")
         self.assertEqual(self.run_home("t3", "check", extra=extra).returncode, 0)
+
+    def test_superhome_json_decisions_false_turns_decisions_off(self):
+        (self.home / ".superhome.json").write_text(json.dumps({"schemaVersion": 1, "decisions": False}))
+        claimed = self.run_home("claim", "main")
+        self.assertEqual(claimed.returncode, 0)
+        self.assertNotIn("# Decision inbox", claimed.stdout)
+        started = self.run_home("hook", "session-start")
+        self.assertNotIn("# Decision inbox", started.stdout)
+        # The brief gate is off too.
+        given = {"title": "t: x", "projectId": "p", "message": "Build it."}
+        self.assertEqual(self.tool("t3_thread_launch", given).returncode, 0)
+        # The stop hook no longer asks for decision cards.
+        (self.home / "agents/main/backlog.md").write_text("# Backlog\n\n## job\n- status: waiting for user\n")
+        self.run_home("save", "task")
+        stopped = self.run_home("hook", "stop")
+        self.assertEqual(stopped.returncode, 0, stopped.stderr)
+        self.assertNotIn("Decision inbox", stopped.stderr)
+        # And setup leaves the inbox uninstalled.
+        bin_dir = self.temp / "bin"
+        bin_dir.mkdir()
+        bun = bin_dir / "bun"
+        bun.write_text(f"#!/bin/sh\necho called > {self.temp}/bun-called\n")
+        bun.chmod(0o755)
+        setup = self.run_home("setup", extra={"PATH": f"{bin_dir}:{os.environ['PATH']}"})
+        self.assertEqual(setup.returncode, 0, setup.stderr)
+        self.assertFalse((self.temp / "bun-called").exists())
+
+    def test_superhome_json_decisions_true_or_absent_keeps_decisions_on(self):
+        claimed = self.run_home("claim", "main")
+        self.assertEqual(claimed.returncode, 0)
+        self.assertIn("# Decision inbox", claimed.stdout)
+        # No marker at all behaves like true.
+        (self.home / ".superhome.json").unlink()
+        loaded = self.run_home("hook", "session-start").stdout
+        self.assertIn("# Decision inbox", loaded)
+        refused = self.tool("t3_thread_launch", {"title": "t: x", "projectId": "p", "message": "Build it."})
+        self.assertIn("orchestrators/t3.md", refused.stderr)
 
     def test_track_and_settle_without_decisions(self):
         shutil.rmtree(self.home / "tools/decisions", ignore_errors=True)

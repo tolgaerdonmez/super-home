@@ -10,6 +10,7 @@ LICENSE
 public-files.txt
 agents/main/role.md
 templates/
+wiki/
 docs/
 orchestrators/t3.md
 orchestrators/orchestrator.ts
