@@ -1,11 +1,7 @@
-# super-home
-
-A plain-file workspace template for running **superagents** and worker threads across coding-agent orchestrators (T3 Code, Pi, Claude Code, Codex). It keeps the same layout as a personal `home` repo and bundles:
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/features-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/pictures/features-light.svg">
-  <img alt="super-home is an orchestrator-agnostic workspace of plain files and git: source of truth for superagents and workers, with T3 Code mods included today, an optional decision inbox, and wiki knowledge included." src="docs/pictures/features-light.svg" width="900">
+  <img alt="super-home — A plain-file workspace template for running superagents and worker threads across coding-agent orchestrators (T3 Code, Pi, Claude Code, Codex). It keeps the same layout as a personal home repo and bundles a standalone Superagents mod and an optional Decisions inbox. Plain files and git are the source of truth: Ask /main, Delegate, Work, Report; T3 Code mods included today; wiki included." src="docs/pictures/features-light.svg" width="900">
 </picture>
 
 <table>
