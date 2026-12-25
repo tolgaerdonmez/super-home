@@ -1,0 +1,31 @@
+#!/bin/bash
+# Check and test runner for super-home's T3 Code mods. See README.md.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../.." && pwd)
+project=${T3_FORGE_DIR:-}
+if [ -z "$project" ]; then
+  if [ -d "$HOME/.t3-forge/t3-forge" ]; then project="$HOME/.t3-forge/t3-forge"
+  elif [ -d "$repo/../home/projects/t3-plugins" ]; then project="$repo/../home/projects/t3-plugins"
+  else echo "Set T3_FORGE_DIR to a t3-forge checkout." >&2; exit 2; fi
+fi
+export T3_FORGE_HOME=${T3_FORGE_HOME:-$here}
+case ${1:-help} in
+  check)
+    target=${2:-superagents}
+    case "$target" in
+      /* | ./* | ../*) path="$target" ;;
+      *) path="$repo/orchestrators/t3/mods/$target" ;;
+    esac
+    node "$project/cli/main.ts" check "$path" ;;
+  test)
+    cleanup() { rm -f "$here/.forge"; }
+    trap cleanup EXIT
+    ln -sfn "$project" "$here/.forge"
+    cd "$project" && shift
+    node cli/main.ts self-check contract
+    read -r t3 ours plain < <(node -e 'const { pageFor } = await import("./cli/pages.ts"), { checkoutOf, pinned } = await import("./cli/upstream.ts"), { commit } = pinned(); console.log(checkoutOf(commit), await pageFor(commit), await pageFor(commit, { plain: true }))' --input-type=module)
+    CHECK_T3=$t3 CHECK_OURS=$ours CHECK_PLAIN=$plain T3_FORGE_DIR=$project PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$project/.cache/browsers} \
+      node node_modules/@playwright/test/cli.js test --config "$here/test/playwright.config.ts" "$@" ;;
+  *) sed -n 2p "$0"; exit 2 ;;
+esac

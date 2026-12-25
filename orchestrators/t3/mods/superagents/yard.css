@@ -1,0 +1,73 @@
+/* The page for the phone: the superagents walk about, and one press leads to their chat. The figures are drawn in bots.js; their movement is in beside.css. */
+html, body { height: 100%; }
+body { padding: 0; overflow: hidden; }
+#yard { position: relative; height: 100%; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+/* So many that they don't fit: they stand still and the page scrolls. */
+#yard.full { overflow-y: auto; }
+#yard.full::before { content: ""; display: block; height: var(--total); }
+
+/* One superagent. All of it can be pressed: figure, name and what stands around them. */
+.one { all: unset; box-sizing: border-box; position: absolute; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: end; width: var(--width); height: var(--height); cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; border-radius: var(--radius-large); }
+.one:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.one::after { content: none !important; }
+.one > .body { position: relative; flex: none; width: var(--size); height: var(--size); margin-bottom: 4px; transition: scale .12s; }
+.one.held > .body { scale: .94; }
+.one .bot { position: relative; }
+.one > .body > .turn { display: block; }
+.one.left > .body > .turn { transform: scaleX(-1); }
+/* What it stands on. */
+.one > .body::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 1%; height: 9%; border-radius: 50%; background: color-mix(in srgb, var(--foreground) 9%, transparent); }
+.one strong, .one small { display: block; flex: none; max-width: 100%; }
+.one strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; padding-inline: 2px; font-size: 16px; font-weight: 500; line-height: 20px; overflow-wrap: anywhere; text-wrap: balance; }
+.one small { overflow: hidden; font-size: 14px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.one small.needs { color: var(--warning-foreground); } .one small.broken { color: var(--destructive-foreground); }
+/* How many decisions wait, at the shoulder that doesn't wave. */
+.one .count { --badge: clamp(22px, calc(var(--size) * .24), 28px); position: absolute; top: 0; left: -4px; display: grid; place-items: center; min-width: var(--badge); height: var(--badge); padding: 0 6px; border-radius: 99px; background: var(--primary); color: var(--primary-foreground); font-size: calc(var(--badge) * .57); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 3px var(--background); }
+/* In a low window the words stand beside the figure. */
+.aside .one { display: grid; grid-template-columns: var(--size) minmax(0, 1fr); align-content: center; column-gap: 8px; text-align: start; }
+.aside .one > .body { grid-row: 1 / 3; margin: 0; }
+.aside .one strong { align-self: end; } .aside .one small { align-self: start; }
+/* The letter, while figures are switched off. */
+.one .face { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 25%; color: #fff; font-size: calc(var(--size) * .45); line-height: 1; }
+/* A walk for no reason is slower than work. */
+.stroll .bot.working.always :is(.l1, .l2) { animation-duration: 1s; }
+.stroll .bot.working.always .bob { animation-duration: .5s; }
+[data-paused] .bot * { animation-play-state: paused !important; }
+
+/* What opens at a press: at the bottom, where the thumb is. */
+#sheet { inset: auto 0 0; width: 100%; max-width: 32rem; max-height: 88%; margin: auto auto 0; padding: 0 1rem max(1rem, env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: calc(var(--radius) + 8px) calc(var(--radius) + 8px) 0 0; overscroll-behavior: contain; }
+#sheet > header { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; gap: .75rem; margin: 0 -1rem; padding: .75rem .5rem .75rem 1rem; background: linear-gradient(var(--popover), var(--popover)), var(--background); }
+#sheet > header > div { flex: 1; min-width: 0; }
+#sheet h1 { overflow: hidden; font-size: 1.125rem; line-height: 1.5rem; text-overflow: ellipsis; white-space: nowrap; }
+#sheet header small { display: block; font-size: .875rem; line-height: 1.25rem; }
+#sheet header button { width: 2.75rem; height: 2.75rem; }
+#sheet h2 { margin: 1rem 0 .25rem; font-size: .875rem; font-weight: 500; line-height: 1.25rem; color: var(--muted-foreground); }
+#sheet .open { width: 100%; height: 3.5rem; font-size: 1.125rem; }
+#sheet .rows { gap: .25rem; margin-inline: -.5rem; width: auto; }
+#sheet .row { align-items: center; gap: .75rem; height: auto; min-height: 3.5rem; padding: .5rem; font-size: 1rem; line-height: 1.375rem; white-space: normal; }
+#sheet .row > span { gap: 0; overflow: hidden; }
+#sheet .row b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 400; }
+#sheet .row small { font-size: .875rem; line-height: 1.25rem; }
+#sheet .row small.needs { color: var(--warning-foreground); } #sheet .row small.broken { color: var(--destructive-foreground); } #sheet .row small.busy { color: var(--info-foreground); }
+#sheet .row > [class*="icon-"] { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; color: var(--muted-foreground); }
+#sheet .more { width: 100%; height: 2.75rem; }
+/* The border says the state, as in the thread list. */
+.logo { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; margin: 4px; border-radius: 25%; outline: 2px solid transparent; outline-offset: 2px; }
+.logo.working { outline-color: var(--info); } .logo.waiting-for-you { outline-color: var(--warning); } .logo.failed { outline-color: var(--destructive); }
+.logo > span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 25%; background: color-mix(in srgb, var(--sign) 14%, transparent); color: var(--sign); font: 700 1rem/1 var(--font-mono, monospace); }
+.logo > .emoji { background: none; font-size: 1.5rem; } .logo > .picture { background: none; } .logo img { width: 100%; height: 100%; border-radius: 25%; object-fit: contain; }
+#notice { position: fixed; inset: auto 1rem 1rem; z-index: 2; max-width: 30rem; margin: 0 auto; font-size: 1rem; line-height: 1.375rem; }
+@media (prefers-reduced-motion: no-preference) {
+  #sheet[open] { animation: rise .18s cubic-bezier(.2, 0, 0, 1); }
+  @keyframes rise { from { translate: 0 2rem; opacity: 0; } }
+}
+/* First-run setup view (desktop page & mobile start). Uses T3 Code's card and token styles. */
+#yard.setup-mode { display: grid; place-items: center; padding: 1.5rem; overflow-y: auto; -webkit-user-select: text; user-select: text; }
+.setup { width: 100%; max-width: 36rem; }
+.setup-card { display: flex; flex-direction: column; gap: .75rem; padding: 1.25rem; }
+.setup-card h1 { margin: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
+.setup-subtitle { margin: 0; font-size: .875rem; line-height: 1.375rem; color: var(--muted-foreground); }
+.setup-prompt { width: 100%; min-height: 7.5rem; resize: none; font-family: var(--font-mono, ui-monospace, monospace); font-size: .75rem; line-height: 1.45; }
+.setup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.setup-hint { font-size: .75rem; color: var(--warning-foreground); overflow-wrap: anywhere; }
+.setup-waiting { margin: 0; font-size: .75rem; color: var(--muted-foreground); }

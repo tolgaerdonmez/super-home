@@ -1,0 +1,11 @@
+{
+  "about": "Where this tool works. command: an agent with a shell can ask and gets the answer as a message. plugin: the command, the rules and the check at the end of a turn come by themselves.",
+  "command": {
+    "claude-code": { "t3code": { "tested": "2026-12-22", "version": "2.1.353 in 0.1.17" }, "herdr": "untested" },
+    "codex": { "t3code": "untested", "herdr": "untested" }
+  },
+  "plugin": {
+    "claude-code": { "t3code": { "tested": "2026-12-23", "version": "2.1.356 in 0.1.17" }, "herdr": "untested" },
+    "codex": { "t3code": "no", "herdr": "no" }
+  }
+}

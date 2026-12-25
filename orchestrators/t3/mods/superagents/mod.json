@@ -1,0 +1,9 @@
+{
+  "api": 1,
+  "title": "Superagents",
+  "icon": "bot",
+  "version": "2.0.0",
+  "places": { "list": "threads.js", "settings": "settings.html", "beside": "beside.js", "start": "yard.html", "page": "yard.html" },
+  "server": "server.js",
+  "uses": ["threads", "open-thread", "open-mods"]
+}

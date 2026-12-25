@@ -1,0 +1,3 @@
+#!/bin/sh
+# The inbox as a command, for agents that have this folder on their PATH.
+DECISIONS_COMMAND=decisions exec bun "$(dirname "$0")/../cli.ts" "$@"

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="stylesheet" href="@base.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="focus.css">
+<script src="@page.js"></script>
+<body class="panes">
+<aside id="side">
+  <header><h2 id="count"></h2><div id="progress" class="progress" role="progressbar" aria-valuemin="0"><i></i></div><div id="part"></div></header>
+  <ol id="list" class="rows"></ol>
+</aside>
+<section id="pictures" hidden><div id="big"></div><div id="small"></div></section>
+<main tabindex="-1"></main>
+<footer class="keys"><div id="keys"></div><span id="said" role="status"></span><span id="open"></span><span id="looks" class="segmented" role="group"></span></footer>
+</body>
+<script type="module" src="focus.js"></script>
+</html>

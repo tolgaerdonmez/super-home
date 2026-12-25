@@ -1,0 +1,8 @@
+{
+  "name": "home-decisions-axi",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "bun test", "types": "tsc --noEmit" },
+  "dependencies": { "axi-sdk-js": "0.1.14" },
+  "devDependencies": { "@types/bun": "1.3.0", "typescript": "5.9.3" }
+}

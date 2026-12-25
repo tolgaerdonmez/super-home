@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "python3 \"$(git rev-parse --show-toplevel)/hooks/home.py\" hook session-start" }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "mcp__t3-code__.*", "hooks": [{ "type": "command", "command": "python3 \"$(git rev-parse --show-toplevel)/hooks/home.py\" hook pre-tool" }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "mcp__t3-code__(t3_thread_launch|delegate_task|t3_thread_organize)", "hooks": [{ "type": "command", "command": "python3 \"$(git rev-parse --show-toplevel)/hooks/home.py\" hook post-tool" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "python3 \"$(git rev-parse --show-toplevel)/hooks/home.py\" hook stop" }] }
+    ]
+  }
+}

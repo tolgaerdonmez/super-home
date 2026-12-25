@@ -1,0 +1,5 @@
+{
+  "name": "decisions",
+  "version": "1.0.0",
+  "description": "The user's decision inbox: a `decisions` command, its rules, and a check at the end of a turn"
+}

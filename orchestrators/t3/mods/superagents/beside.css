@@ -1,0 +1,52 @@
+/* In the chat. Below: the movement, the same as at the end of threads.css; only one file reaches a place. */
+.figure { display: block; padding: 1px 8px 0 5px; }
+/* The movement of bots.js, with one change: steps() makes about 20 poses a second. Flowing, each figure would draw 120 times a second on a fast screen, and ten of them took 64 % of a core. */
+/* The movement of bots.js. Nothing moves without one of the classes always, rare, fresh or hover, and nothing at all with "reduce motion". */
+.bot { display: block; flex: none; overflow: visible; color: var(--foreground); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Now and then: about a second every nine, then really still, so that resting costs nothing. bots.js gives a figure t0 and t1 in turn; the other name starts the movement again. */
+  .bot.rare.t0 .l1 { animation: bot-step .6s steps(6) 2; }
+  .bot.rare.t1 .l1 { animation: bot-step-again .6s steps(6) 2; }
+  .bot.rare.t0 .l2 { animation: bot-step2 .6s steps(6) 2; }
+  .bot.rare.t1 .l2 { animation: bot-step2-again .6s steps(6) 2; }
+  .bot.rare.t0 .wave { animation: bot-wave .6s steps(6) 2; }
+  .bot.rare.t1 .wave { animation: bot-wave-again .6s steps(6) 2; }
+  .bot.rare.t0.watching .look { animation: bot-look 2.4s steps(6) 1; } .bot.rare.t0.watching .peer { animation: bot-peer 2.4s steps(6) 1; }
+  .bot.rare.t1.watching .look { animation: bot-look-again 2.4s steps(6) 1; } .bot.rare.t1.watching .peer { animation: bot-peer-again 2.4s steps(6) 1; }
+  /* Always, after a change, or under the mouse; [data-bot-area] is a row or a box that counts as the figure. */
+  .bot.working:is(.always, .fresh, .hover:hover) .l1, [data-bot-area]:hover .bot.hover.working .l1 { animation: bot-step .6s 0s steps(6) infinite; }
+  .bot.working:is(.always, .fresh, .hover:hover) .l2, [data-bot-area]:hover .bot.hover.working .l2 { animation: bot-step2 .6s 0s steps(6) infinite; }
+  .bot.working:is(.always, .fresh, .hover:hover) .bob, [data-bot-area]:hover .bot.hover.working .bob { animation: bot-bob .3s 0s steps(3) infinite; }
+  .bot.waiting:is(.always, .fresh, .hover:hover) .wave, [data-bot-area]:hover .bot.hover.waiting .wave { animation: bot-wave .6s 0s steps(6) infinite; }
+  .bot.waiting:is(.always, .fresh, .hover:hover) .blink, [data-bot-area]:hover .bot.hover.waiting .blink { animation: bot-blink 1.5s 0s steps(2) infinite; }
+  .bot.failed:is(.always, .fresh, .hover:hover) .k1, [data-bot-area]:hover .bot.hover.failed .k1 { animation: bot-kick .5s 0s steps(5) infinite; }
+  .bot.failed:is(.always, .fresh, .hover:hover) .k2, [data-bot-area]:hover .bot.hover.failed .k2 { animation: bot-kick .5s -.25s steps(5) infinite; }
+  .bot.idle:is(.always, .fresh, .hover:hover) .breath, [data-bot-area]:hover .bot.hover.idle .breath { animation: bot-breath 3s 0s steps(12) infinite; }
+  .bot.watching:is(.always, .fresh, .hover:hover) .look, [data-bot-area]:hover .bot.hover.watching .look { animation: bot-look 2.4s 0s steps(6) infinite; }
+  .bot.watching:is(.always, .fresh, .hover:hover) .peer, [data-bot-area]:hover .bot.hover.watching .peer { animation: bot-peer 2.4s 0s steps(6) infinite; }
+  /* After a change: about three seconds, then still. */
+  .bot.watching.fresh:not(.always, .hover:hover) :is(.look, .peer) { animation-iteration-count: 1; }
+  .bot.working.fresh:not(.always, .hover:hover) .l1 { animation-iteration-count: 5; }
+  .bot.working.fresh:not(.always, .hover:hover) .l2 { animation-iteration-count: 5; }
+  .bot.working.fresh:not(.always, .hover:hover) .bob { animation-iteration-count: 10; }
+  .bot.waiting.fresh:not(.always, .hover:hover) .wave { animation-iteration-count: 5; }
+  .bot.waiting.fresh:not(.always, .hover:hover) .blink { animation-iteration-count: 2; }
+  .bot.failed.fresh:not(.always, .hover:hover) .k1 { animation-iteration-count: 4; }
+  .bot.failed.fresh:not(.always, .hover:hover) .k2 { animation-iteration-count: 4; }
+  .bot.idle.fresh:not(.always, .hover:hover) .breath { animation-iteration-count: 1; }
+  [data-bot-area]:hover .bot.hover.fresh :is(.l1, .l2, .bob, .wave, .blink, .k1, .k2, .breath, .look, .peer) { animation-iteration-count: infinite; }
+}
+@keyframes bot-step { 0%, 100% { transform: rotate(36deg); } 50% { transform: rotate(-34deg); } }
+@keyframes bot-step2 { 0%, 100% { transform: rotate(-34deg); } 50% { transform: rotate(36deg); } }
+@keyframes bot-bob { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-1.6px); } }
+@keyframes bot-wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(24deg); } }
+@keyframes bot-kick { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(16deg); } }
+@keyframes bot-breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035,1.06); } }
+@keyframes bot-blink { 0%, 86%, 100% { transform: scaleY(1); } 93% { transform: scaleY(.1); } }
+@keyframes bot-step-again { 0%, 100% { transform: rotate(36deg); } 50% { transform: rotate(-34deg); } }
+@keyframes bot-step2-again { 0%, 100% { transform: rotate(-34deg); } 50% { transform: rotate(36deg); } }
+@keyframes bot-wave-again { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(24deg); } }
+@keyframes bot-look { 0%, 100% { transform: translate(0, 0); } 20%, 40% { transform: translate(-3px, 1px); } 65%, 85% { transform: translate(3px, 1px); } }
+@keyframes bot-peer { 0%, 100% { transform: translateX(0); } 20%, 40% { transform: translateX(-5px); } 65%, 85% { transform: translateX(1px); } }
+@keyframes bot-look-again { 0%, 100% { transform: translate(0, 0); } 20%, 40% { transform: translate(-3px, 1px); } 65%, 85% { transform: translate(3px, 1px); } }
+@keyframes bot-peer-again { 0%, 100% { transform: translateX(0); } 20%, 40% { transform: translateX(-5px); } 65%, 85% { transform: translateX(1px); } }

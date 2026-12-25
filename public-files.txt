@@ -1,0 +1,26 @@
+# Files that can be shared publicly later. Commits touching them are [home].
+# Everything not listed here is personal, and its commits are [private].
+# A trailing slash means the whole folder.
+README.md
+AGENTS.md
+CLAUDE.md
+LICENSE
+.gitignore
+.superhome.json
+public-files.txt
+agents/main/role.md
+templates/
+docs/
+orchestrators/t3.md
+orchestrators/orchestrator.ts
+orchestrators/t3/
+orchestrators/pi/
+t3.json
+assets/
+hooks/
+tools/decisions/
+tools/t3-plugins/
+.claude/
+.codex/
+.agents/skills/main/
+.github/

@@ -1,0 +1,26 @@
+# Onboarding Questions
+
+Ask these in normal T3 Code chat (no decision inbox required) before creating files or changing settings. Put the recommended choice first.
+
+1. **Home folder path**
+   - `(Recommended)` `~/super-home` (new local git repo, no remote yet)
+   - Connect an existing folder (`<path>`)
+   - Custom path
+2. **Initial superagents (roles)**
+   - `(Recommended)` Single `main` coordinator
+   - `main` plus 1–3 domain agents (ask for short kebab-case names)
+3. **Orchestrator / hooks**
+   - `(Recommended)` Keep current harness defaults; enable `hooks/home.py` hooks for Claude/Codex if using them
+   - Manual / CLI tracking only (`python3 hooks/home.py track|settle`)
+4. **Worker grouping fallback**
+   - `(Recommended)` `threads.json` + automatic T3 `parent` grouping (`autoGroupByParent: true`)
+   - `threads.json` only
+5. **Optional Decision Inbox**
+   - `(Recommended)` Skip for now (`superagents` works standalone)
+   - Include `tools/decisions/` + `orchestrators/t3/mods/decisions/`
+6. **T3 Code settings (`~/.t3/userdata/settings.json`)**
+   - `(Recommended)` Leave untouched
+   - Show proposed diff first, then apply (`python3 hooks/home.py t3 apply`)
+7. **Language for agent docs/replies**
+   - `(Recommended)` English (matches T3 Code UI)
+   - User's preferred language

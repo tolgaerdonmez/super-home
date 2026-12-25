@@ -1,0 +1,22 @@
+{
+  "worktreesDirectory": "{home}/worktrees",
+  "providerInstances": {
+    "homeWorker": {
+      "driver": "claudeAgent",
+      "displayName": "Home Worker",
+      "enabled": true,
+      "config": {
+        "launchArgs": "--plugin-dir {home}/tools"
+      }
+    },
+    "homePi": {
+      "driver": "pi",
+      "displayName": "Home Pi",
+      "enabled": true,
+      "config": {
+        "launchArgs": "--extension {home}/orchestrators/pi/extension.ts"
+      }
+    }
+  },
+  "idleCompaction": "onReturn"
+}

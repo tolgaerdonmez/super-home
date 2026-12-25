@@ -1,0 +1,122 @@
+/* In rem, so the rows follow the interface size set in T3 Code. A face is as large as its figure, in pixels. */
+.lead, .worker { display: flex; align-items: center; gap: .5625rem; padding: .375rem .5rem; color: var(--foreground); font-size: .875rem; line-height: 1.25rem; }
+.worker { padding: .375rem .5rem; font-size: .75rem; line-height: 1rem; }
+.lead.compact { padding-block: .1875rem; } .worker.compact { padding-block: .125rem; }
+.lead.roomy { padding-block: .625rem; } .worker.roomy { padding-block: .5rem; }
+.face { width: 28px; height: 28px; border-radius: var(--radius); display: grid; place-items: center; color: #fff; font-size: 13px; line-height: 1; flex: none; overflow: hidden; }
+.compact .face { width: 22px; height: 22px; border-radius: calc(var(--radius) - 2px); font-size: 11px; }
+.face svg, .face img { width: 100%; height: 100%; }
+.lines { flex: 1; min-width: 0; }
+.roomy .line + .line { margin-top: .125rem; }
+.line { --gap: .4375rem; display: flex; align-items: center; gap: var(--gap); min-width: 0; }
+/* A superagent with everything in one line stands closer together, or the narrowest sidebar leaves nothing of its title. */
+.lead.single { gap: .375rem; } .single .line { --gap: .25rem; } .single .line .when { gap: .125rem; }
+/* The title takes the free room and keeps a few letters while other words can give way. When nothing else can, it does, so nothing leaves the row. */
+strong { flex: 1 1 3rem; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.worker strong { font-weight: 400; }
+.space:has(+ .fold) { margin-inline-end: calc(-1 * var(--gap)); }
+small { font-size: .75rem; line-height: 1rem; color: var(--muted-foreground); white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; }
+.cut { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: .3125rem; }
+.cut span, .cut:not(:has(*)) { overflow: hidden; text-overflow: ellipsis; display: block; }
+.icon, u { display: inline-flex; align-items: center; } u { text-decoration: none; }
+/* The time, or what needs the user, and in its place under the mouse T3 Code's buttons. */
+.when { display: inline-flex; align-items: center; gap: .25rem; } .when b { font-weight: inherit; } .when.alone { margin-inline-start: calc(-1 * var(--gap)); }
+b.waiting-for-you { color: var(--warning-foreground); } b.failed { color: var(--destructive-foreground); }
+@media (any-hover: hover) { :host(:hover) .when b:not([data-t3]) { display: none; } }
+.space { flex: 1 1 0; }
+strong ~ .space { flex-grow: 0.001; }
+small.waiting-for-you { color: var(--warning-foreground); } small.failed { color: var(--destructive-foreground); }
+button { all: unset; cursor: pointer; width: 1.25rem; height: 1.5rem; display: grid; place-items: center; border-radius: calc(var(--radius) - 2px); color: var(--muted-foreground); flex: none; }
+/* How many workers, and the way to fold them: T3 Code's small badge, with a larger area to press. */
+.fold { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .125rem; width: auto; min-width: 1rem; height: 1rem; padding-inline: .25rem .125rem; border-radius: .25rem; background: color-mix(in srgb, var(--foreground) 10%, transparent); color: var(--muted-foreground); font-size: .625rem; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.fold::after { content: ""; position: absolute; inset: -.375rem -.25rem; }
+.fold svg { width: .75rem; height: .75rem; opacity: .8; }
+button:hover { background: color-mix(in srgb, var(--foreground) 18%, transparent); color: var(--foreground); }
+button svg { width: .75rem; height: .75rem; transition: rotate 120ms; }
+button[aria-expanded="false"] svg { rotate: -90deg; }
+@media (prefers-reduced-motion: reduce) { button svg { transition: none; } }
+button:focus-visible { outline: 1px solid var(--ring); }
+i { width: .4375rem; height: .4375rem; border-radius: 50%; flex: none; background: color-mix(in srgb, var(--muted-foreground) 45%, transparent); }
+i.working { background: var(--info); } i.waiting-for-you { background: var(--warning); } i.failed { background: var(--destructive); }
+/* The border stands around the logo with a gap, so it is seen on a logo of the same color, too. It takes no room: nothing moves with the state. */
+.logo { flex: none; display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: 25%; outline: 0 solid transparent; outline-offset: 1px; }
+.logo.working { outline: 1.5px solid var(--info); } .logo.waiting-for-you { outline: 1.5px solid var(--warning); } .logo.failed { outline: 1.5px solid var(--destructive); }
+.compact .logo { outline-offset: .5px; }
+.figure { flex: none; margin-inline: 0 1px; }
+.pinned { display: contents; } .pinned > svg { display: none; }
+/* Under a finger: rows of 44 pixels and more, in the letters T3 Code has there. A computer has none of this. */
+@media (pointer: coarse) {
+  .lead, .worker { box-sizing: border-box; }
+  .lead { min-height: 3.75rem; font-size: 1rem; line-height: 1.5rem; }
+  .worker { min-height: 3rem; font-size: .9375rem; line-height: 1.25rem; }
+  .lead small, .worker small { font-size: .8125rem; }
+  .fold { min-width: 1.5rem; height: 1.5rem; padding-inline: .4375rem .3125rem; font-size: .8125rem; }
+  .fold::after { inset: -.625rem; }
+  .fold svg { width: 1rem; height: 1rem; }
+  .logo { width: 1.25rem; height: 1.25rem; }
+  i { width: .5rem; height: .5rem; }
+}
+/* The pin, 44 pixels for a finger. They lie over the time beside it, which is no button; around the pin they would take the presses of the badge below. Where a mouse is, too, T3 Code's other buttons come in here, and all stays as it was. */
+@media (pointer: coarse) and (any-hover: none) {
+  /* Over the time: T3 Code's Done mark would take the presses, though it does nothing. */
+  .pinned { position: relative; z-index: 1; display: inline-flex; align-items: center; }
+  .pinned > u { opacity: 0; transform: scale(3.6667); transform-origin: calc(100% - 9.75px) 50%; }
+  /* The badge stands 24 pixels below the pin. What is above it is the pin's, and it has the room at its left instead. */
+  .fold { z-index: 1; }
+  .lead .pinned > u { transform: translateY(4px) scale(3.6667); }
+  .lead:has(.pinned) .fold::after { inset: -.625rem 0 -.625rem -1.75rem; clip-path: polygon(0 0, 1.75rem 0, 1.75rem .625rem, 100% .625rem, 100% 100%, 0 100%); }
+  /* As wide as T3 Code's corner allows: nothing in it, no pin; more than a pin, a draft. */
+  .pinned > svg { display: block; position: absolute; top: calc(50% - 6px); height: 12px; pointer-events: none; }
+  .tack { right: 0; width: clamp(0px, (100% - 4px) * 99, 12px); color: color-mix(in srgb, var(--muted-foreground) 65%, transparent); }
+  .pen { left: 0; width: clamp(0px, (100% - 16px) * 99, 12px); color: var(--warning-foreground); }
+}
+/* The movement of bots.js, with one change: steps() makes about 20 poses a second. Flowing, each figure would draw 120 times a second on a fast screen, and ten of them took 64 % of a core. */
+/* The movement of bots.js. Nothing moves without one of the classes always, rare, fresh or hover, and nothing at all with "reduce motion". */
+.bot { display: block; flex: none; overflow: visible; color: var(--foreground); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Now and then: about a second every nine, then really still, so that resting costs nothing. bots.js gives a figure t0 and t1 in turn; the other name starts the movement again. */
+  .bot.rare.t0 .l1 { animation: bot-step .6s steps(6) 2; }
+  .bot.rare.t1 .l1 { animation: bot-step-again .6s steps(6) 2; }
+  .bot.rare.t0 .l2 { animation: bot-step2 .6s steps(6) 2; }
+  .bot.rare.t1 .l2 { animation: bot-step2-again .6s steps(6) 2; }
+  .bot.rare.t0 .wave { animation: bot-wave .6s steps(6) 2; }
+  .bot.rare.t1 .wave { animation: bot-wave-again .6s steps(6) 2; }
+  .bot.rare.t0.watching .look { animation: bot-look 2.4s steps(6) 1; } .bot.rare.t0.watching .peer { animation: bot-peer 2.4s steps(6) 1; }
+  .bot.rare.t1.watching .look { animation: bot-look-again 2.4s steps(6) 1; } .bot.rare.t1.watching .peer { animation: bot-peer-again 2.4s steps(6) 1; }
+  /* Always, after a change, or under the mouse; [data-bot-area] is a row or a box that counts as the figure. */
+  .bot.working:is(.always, .fresh, .hover:hover) .l1, [data-bot-area]:hover .bot.hover.working .l1 { animation: bot-step .6s 0s steps(6) infinite; }
+  .bot.working:is(.always, .fresh, .hover:hover) .l2, [data-bot-area]:hover .bot.hover.working .l2 { animation: bot-step2 .6s 0s steps(6) infinite; }
+  .bot.working:is(.always, .fresh, .hover:hover) .bob, [data-bot-area]:hover .bot.hover.working .bob { animation: bot-bob .3s 0s steps(3) infinite; }
+  .bot.waiting:is(.always, .fresh, .hover:hover) .wave, [data-bot-area]:hover .bot.hover.waiting .wave { animation: bot-wave .6s 0s steps(6) infinite; }
+  .bot.waiting:is(.always, .fresh, .hover:hover) .blink, [data-bot-area]:hover .bot.hover.waiting .blink { animation: bot-blink 1.5s 0s steps(2) infinite; }
+  .bot.failed:is(.always, .fresh, .hover:hover) .k1, [data-bot-area]:hover .bot.hover.failed .k1 { animation: bot-kick .5s 0s steps(5) infinite; }
+  .bot.failed:is(.always, .fresh, .hover:hover) .k2, [data-bot-area]:hover .bot.hover.failed .k2 { animation: bot-kick .5s -.25s steps(5) infinite; }
+  .bot.idle:is(.always, .fresh, .hover:hover) .breath, [data-bot-area]:hover .bot.hover.idle .breath { animation: bot-breath 3s 0s steps(12) infinite; }
+  .bot.watching:is(.always, .fresh, .hover:hover) .look, [data-bot-area]:hover .bot.hover.watching .look { animation: bot-look 2.4s 0s steps(6) infinite; }
+  .bot.watching:is(.always, .fresh, .hover:hover) .peer, [data-bot-area]:hover .bot.hover.watching .peer { animation: bot-peer 2.4s 0s steps(6) infinite; }
+  /* After a change: about three seconds, then still. */
+  .bot.watching.fresh:not(.always, .hover:hover) :is(.look, .peer) { animation-iteration-count: 1; }
+  .bot.working.fresh:not(.always, .hover:hover) .l1 { animation-iteration-count: 5; }
+  .bot.working.fresh:not(.always, .hover:hover) .l2 { animation-iteration-count: 5; }
+  .bot.working.fresh:not(.always, .hover:hover) .bob { animation-iteration-count: 10; }
+  .bot.waiting.fresh:not(.always, .hover:hover) .wave { animation-iteration-count: 5; }
+  .bot.waiting.fresh:not(.always, .hover:hover) .blink { animation-iteration-count: 2; }
+  .bot.failed.fresh:not(.always, .hover:hover) .k1 { animation-iteration-count: 4; }
+  .bot.failed.fresh:not(.always, .hover:hover) .k2 { animation-iteration-count: 4; }
+  .bot.idle.fresh:not(.always, .hover:hover) .breath { animation-iteration-count: 1; }
+  [data-bot-area]:hover .bot.hover.fresh :is(.l1, .l2, .bob, .wave, .blink, .k1, .k2, .breath, .look, .peer) { animation-iteration-count: infinite; }
+}
+@keyframes bot-step { 0%, 100% { transform: rotate(36deg); } 50% { transform: rotate(-34deg); } }
+@keyframes bot-step2 { 0%, 100% { transform: rotate(-34deg); } 50% { transform: rotate(36deg); } }
+@keyframes bot-bob { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-1.6px); } }
+@keyframes bot-wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(24deg); } }
+@keyframes bot-kick { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(16deg); } }
+@keyframes bot-breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035,1.06); } }
+@keyframes bot-blink { 0%, 86%, 100% { transform: scaleY(1); } 93% { transform: scaleY(.1); } }
+@keyframes bot-step-again { 0%, 100% { transform: rotate(36deg); } 50% { transform: rotate(-34deg); } }
+@keyframes bot-step2-again { 0%, 100% { transform: rotate(-34deg); } 50% { transform: rotate(36deg); } }
+@keyframes bot-wave-again { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(24deg); } }
+@keyframes bot-look { 0%, 100% { transform: translate(0, 0); } 20%, 40% { transform: translate(-3px, 1px); } 65%, 85% { transform: translate(3px, 1px); } }
+@keyframes bot-peer { 0%, 100% { transform: translateX(0); } 20%, 40% { transform: translateX(-5px); } 65%, 85% { transform: translateX(1px); } }
+@keyframes bot-look-again { 0%, 100% { transform: translate(0, 0); } 20%, 40% { transform: translate(-3px, 1px); } 65%, 85% { transform: translate(3px, 1px); } }
+@keyframes bot-peer-again { 0%, 100% { transform: translateX(0); } 20%, 40% { transform: translateX(-5px); } 65%, 85% { transform: translateX(1px); } }

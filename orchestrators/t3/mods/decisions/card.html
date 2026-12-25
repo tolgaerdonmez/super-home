@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="stylesheet" href="@base.css">
+<link rel="stylesheet" href="style.css">
+<script src="@page.js"></script>
+<body class="alone"></body>
+<script type="module">
+import { cardOf, el, finishedOnes, onChange, put, reopened, say, stageText } from "./view.js";
+let state = null, ready = false;
+function draw() {
+  document.documentElement.lang = say().locale;
+  const id = t3.input?.id;
+  if (!state || !ready) return;
+  const d = state.decisions.find((one) => one.id === id) ?? finishedOnes().find((one) => one.id === id), stage = state.answered[id];
+  if (d) return put(document.body, [cardOf(d, state)]);
+  document.body.replaceChildren(el("p", "gone", stage ? say().answered(stageText(stage)) : state.lost ? say().lost : say().gone));
+}
+onChange(draw);
+t3.onContext(() => { ready = true; draw(); });
+t3.on("state", (next) => { state = next; reopened(next.decisions); draw(); });
+</script>
+</html>
