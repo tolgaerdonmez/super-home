@@ -52,7 +52,13 @@ img { margin-top: .5rem; border: 1px solid var(--border); border-radius: var(--r
 .address span { flex-basis: 100%; } .address input { flex: 1; }
 .card .problem { margin-top: .5rem; }
 
-.done { display: flex; align-items: center; gap: .5rem; color: var(--muted-foreground); }
+.close-confirm { margin: .5rem 0 .25rem; padding: .625rem .75rem; border: 1px solid var(--input); border-radius: var(--radius); background: color-mix(in srgb, var(--foreground) 4%, transparent); }
+.close-confirm p { margin: 0; font-size: .8125rem; line-height: 1.125rem; color: var(--muted-foreground); }
+.close-confirm input { width: 100%; margin-top: .375rem; }
+.close-actions { display: flex; justify-content: flex-end; gap: .375rem; margin-top: .375rem; }
+.close-actions .close-go { color: var(--destructive, var(--warning-foreground)); }
+.done .close-toggle { flex: none; }
+.done { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--muted-foreground); }
 .done > div { flex: 1; min-width: 0; }
 .done b { display: block; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .result { color: var(--foreground); overflow-wrap: anywhere; }

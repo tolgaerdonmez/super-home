@@ -14,14 +14,17 @@ export function answerByKeys({ card, rest, leave, move }) {
     if (event.isComposing) return;
     const one = card(), field = event.target.closest?.("textarea, input:not([type=hidden])"), days = one?.querySelector(".days"), key = event.key.toLowerCase();
     const use = () => { event.preventDefault(); event.stopPropagation(); };
+    const confirm = one?.querySelector(".close-confirm");
     if (key === "escape") {
       use();
-      // One step back each time: out of the field, the days, then the place. What is chosen stays.
+      // One step back each time: out of the note, the closing confirmation, the days, then the place. What is chosen stays.
+      if (confirm) return confirm.querySelector(".close-cancel")?.click();
       if (field) return rest();
       if (days) return one.querySelector("[aria-expanded=true]")?.click();
       return leave();
     }
     if (field || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (confirm) return; // a card waiting for "Close" takes no answer keys or moves
     if (key === "arrowdown" || key === "arrowup") { use(); return move(key === "arrowdown" ? 1 : -1); }
     if (!isOpen(one)) return;
     if (/^[1-9]$/.test(key)) {
@@ -30,7 +33,7 @@ export function answerByKeys({ card, rest, leave, move }) {
       if (choice && (days || choice.getAttribute("aria-pressed") !== "true")) { use(); choice.click(); }
     }
     if (key === "enter" && !event.target.closest?.("button")) { use(); const send = one.querySelector(".send, .whole"); if (!send) void t3.writingBox.send(); else if (!send.disabled) send.click(); }
-    if (key === "e") { use(); (one.querySelector(".top [aria-expanded]") ?? one.querySelector(".answer[aria-expanded]"))?.click(); }
+    if (key === "e") { use(); (one.querySelector(".top .postpone-toggle") ?? one.querySelector(".answer[aria-expanded]"))?.click(); }
     if (key === "n") { use(); const own = one.querySelector(".words"); if (own) own.focus(); else void t3.writingBox?.focus(); }
     if (key === "z") { use(); enlarge(pictureAt(event.target, one)); }
   }, true);

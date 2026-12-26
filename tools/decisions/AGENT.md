@@ -18,6 +18,7 @@ In Claude Code the same command is `decisions`. The messages with the user's ans
 - When the user answers in the chat, record it with `answer --words` in their own words. This works for others' decisions too (`list --agent <name>`); whoever asked is told. Never answer for them; silence is not an answer.
 - Another agent has a card for the very step you wait for? `join <card>`.
 - An answered question is not asked again unless the facts changed.
+- The user can also close a card without answering (**Kapat** / Dismiss). Nothing reaches you, the card simply disappears; do not ask again for the same thing unless something changed.
 - "waiting for user" in the backlog needs an open decision for that task; the stop hook checks it. It also reads your last message: an ask without a card stops you. When the card exists, name it.
 - The page's server makes `claude-login-<date>` a day before the login ends. When the user answers "aç", open a Terminal window with `claude auth login`.
 

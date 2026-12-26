@@ -40,6 +40,34 @@ test("answer, undo, postpone, ask", async () => {
   expect((await post("/api/undo", { id: "go" })).body.decisions).toHaveLength(1);
 });
 
+test("a card can be closed from the page without sending an answer", async () => {
+  const [d] = (await state()).decisions, that = { id: "go", wording: d!.wording };
+  expect((await post("/api/dismiss", that, { origin: "http://evil.test" })).status).toBe(403);
+  expect((await post("/api/dismiss", that, { "content-type": "text/plain" })).status).toBe(403);
+  const closed = await post("/api/dismiss", { ...that, why: "eski kaldı" });
+  expect([closed.status, closed.body.decisions, closed.body.answered, closed.body.left]).toEqual([200, [], {}, {}]);
+  expect(store.get("go")).toMatchObject({ dismissed: { why: "eski kaldı", when: expect.any(String) } });
+  expect(stateOf(store.get("go"))).toBe("dismissed");
+  expect((await post("/api/dismiss", that)).status).toBe(200); // safe to repeat
+  expect(store.get("go").dismissed!.why).toBe("eski kaldı");
+  expect((await state()).decisions).toEqual([]);
+  expect((await post("/api/undo", { id: "go" })).status).toBe(409);
+  expect((await post("/api/answer", { ...that, option: "yes" })).status).toBe(409);
+});
+
+test("an applied or withdrawn card cannot be closed from the page", async () => {
+  const [d] = (await state()).decisions, that = { id: "go", wording: d!.wording };
+  store.answer("go", "yes", "", "screen");
+  store.apply("go", "done");
+  const applied = await post("/api/dismiss", that);
+  expect([applied.status, applied.body.error]).toEqual([409, expect.stringContaining("applied")]);
+  expect(stateOf(store.get("go"))).toBe("applied");
+  store.ask({ id: "gone", agent: "main", task: "job", question: "Stop?", why: "Ready.", options: [{ id: "stay", label: "Stay" }, { id: "leave", label: "Leave" }], recommended: "stay", asked: today() });
+  store.withdraw("gone", "not needed");
+  const withdrawn = await post("/api/dismiss", { id: "gone" });
+  expect([withdrawn.status, withdrawn.body.error]).toEqual([409, expect.stringContaining("withdrawn")]);
+});
+
 test("a picture can belong to one option", async () => {
   store.revise("go", { options: [{ id: "yes", label: "Yes", image: "a.png" }, { id: "no", label: "No" }], images: undefined });
   const [d] = (await state()).decisions;

@@ -37,7 +37,7 @@ const cards = new Map(); // id → { element, from }: only what changed is drawn
 /** The one open menu: a card's id, and whether it is the row of days of a step. */
 /** What the page around the cards says about their look. */
 export const face = { roomy: false, /** Without it the answer is written in T3 Code's own box, and the page around sends it: `answerOf`. */ field: true, /** The page folds a card into a row. */ fold: null, /** Little room: a note's button is only its pen. */ tight: false };
-let menu = null, writing = false, redraw = () => {};
+let menu = null, closing = null, closingWhy = "", writing = false, redraw = () => {};
 export const onChange = (draw) => { redraw = draw; };
 export const finishedOnes = () => [...finished.values()].map((one) => one.decision);
 const draft = (id) => ({ option: null, picks: {}, words: "", notes: {}, ...drafts.get(id) });
@@ -79,6 +79,32 @@ export const answerOf = (card) => answers.get(card);
 export const isBegun = (id) => { const { option, picks, words } = draft(id); return option !== null || Object.keys(picks).length > 0 || words.trim() !== "" || Object.keys(noted(id)).length > 0; };
 /** It is sent, so the card starts empty. */
 const forget = (id) => { drafts.delete(id); cards.delete(id); for (const key of opened) if (key.startsWith(`${id} `)) opened.delete(key); };
+/** Closing a card sends nothing to an agent: confirm first, with an optional local note. */
+function closeConfirm(d) {
+  const box = el("div", "close-confirm");
+  box.id = `dismiss-${d.id}`;
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", say().dismiss);
+  const field = Object.assign(el("input"), { type: "text", value: closingWhy, placeholder: say().dismissNote, maxLength: 240 });
+  field.setAttribute("aria-label", say().dismissNoteLabel);
+  field.oninput = () => { closingWhy = field.value; };
+  const cancel = () => {
+    closing = null; closingWhy = ""; redraw();
+    cards.get(d.id)?.element.querySelector(".close-toggle")?.focus();
+  };
+  field.onkeydown = (event) => { if (event.key !== "Escape") return; event.stopPropagation(); event.preventDefault(); cancel(); };
+  const go = button("ghost small close-go", say().dismiss, () => {
+    const why = closingWhy.trim();
+    void write("dismiss", { id: d.id, wording: d.wording, ...(why ? { why } : {}) }, () => {
+      closing = null; closingWhy = ""; menu = null; finished.delete(d.id); forget(d.id);
+    });
+  });
+  const keep = button("ghost small close-cancel", say().dismissCancel, cancel);
+  const actions = el("div", "close-actions");
+  actions.append(go, keep);
+  box.append(el("p", "", say().dismissConfirm), field, actions);
+  return box;
+}
 /** Shows a card's pictures large, starting with this one. */
 export function enlarge(image) {
   const all = [...(image?.closest(".card")?.querySelectorAll("img") ?? [])].filter((one) => one.src);
@@ -133,7 +159,20 @@ function finishedCard({ decision: d, text, before }, stage) {
   if (stage) about.append(el("div", "", `${who(d)}: ${stageText(stage)}`));
   if (problems.has(d.id)) about.append(el("p", "notice error problem", problems.get(d.id)));
   card.append(about);
+  if (closing === d.id) card.append(closeConfirm(d));
   if (stage !== "applied") card.append(button("ghost small", say().undo, () => write("undo", { id: d.id }, () => { finished.delete(d.id); drafts.set(d.id, before); cards.delete(d.id); })));
+  if (stage !== "applied") {
+    const dismiss = button("ghost small close-toggle", say().dismiss, () => {
+      const opening = closing !== d.id;
+      closing = opening ? d.id : null; closingWhy = ""; menu = null;
+      redraw();
+      cards.get(d.id)?.element.querySelector(opening ? ".close-confirm .close-cancel" : ".close-toggle")?.focus();
+    });
+    dismiss.title = say().dismissTitle;
+    dismiss.setAttribute("aria-expanded", String(closing === d.id));
+    dismiss.setAttribute("aria-controls", `dismiss-${d.id}`);
+    card.append(dismiss);
+  }
   return card;
 }
 function foldButton(id) {
@@ -211,11 +250,21 @@ function openCard(d) {
   if (d.talk) from.setAttribute("role", "link");
   top.append(from, ...(d.place ? [el("span", "place", d.place)] : []), el("span", "space"));
   if (!d.step) { // a step has its own row for this
-    const toggle = button("ghost tiny", say().postpone, toggleDays);
+    const toggle = button("ghost tiny postpone-toggle", say().postpone, toggleDays);
     toggle.setAttribute("aria-expanded", menu === d.id);
     if (!face.field) top.append(asking);
     top.append(toggle);
   }
+  const closeToggle = button("ghost tiny close-toggle", say().dismiss, () => {
+    const opening = closing !== d.id;
+    closing = opening ? d.id : null; closingWhy = ""; menu = null;
+    redraw();
+    inCard(opening ? ".close-confirm .close-cancel" : ".close-toggle")?.focus();
+  });
+  closeToggle.title = say().dismissTitle;
+  closeToggle.setAttribute("aria-expanded", String(closing === d.id));
+  closeToggle.setAttribute("aria-controls", `dismiss-${d.id}`);
+  top.append(closeToggle);
   if (face.fold) top.append(foldButton(d.id));
   card.append(top);
   if (!d.step && menu === d.id) {
@@ -229,6 +278,7 @@ function openCard(d) {
   if (face.fold) question.onclick = () => { if (String(getSelection()) === "") face.fold(d.id); };
   card.setAttribute("aria-labelledby", question.id);
   card.append(question, linked("p", "why", d.why, d.id));
+  if (closing === d.id) card.append(closeConfirm(d));
   if (d.changed) card.append(linked("p", "why", say().again(d.changed), d.id));
   if (d.files.length > 0) {
     const files = el("div", "files");
@@ -351,7 +401,12 @@ function openCard(d) {
   card.onkeydown = (event) => {
     if (event.key.toLowerCase() === "z" && !event.metaKey && !event.ctrlKey && !event.altKey && !event.target.closest("textarea, input")) enlarge(pictureAt(event.target, card));
     if (event.key === "Enter" && event.metaKey && !send.disabled) { event.preventDefault(); send.click(); }
-    if (event.key === "Escape") { if (menu === d.id) toggleDays(); else if (draft(d.id).option !== null) choose({ option: null }); else face.fold?.(d.id); }
+    if (event.key === "Escape") {
+      if (closing === d.id) { closing = null; closingWhy = ""; redraw(); cards.get(d.id)?.element.querySelector(".close-toggle")?.focus(); }
+      else if (menu === d.id) toggleDays();
+      else if (draft(d.id).option !== null) choose({ option: null });
+      else face.fold?.(d.id);
+    }
   };
   check();
   const box = el("div", "box");
@@ -383,7 +438,7 @@ function wholeCard(d, page, more) {
 /** The card of one decision: the one on screen, unless something about it changed. */
 export function cardOf(d, { answered, page, notes = false }, place = "") {
   const end = finished.get(d.id), old = cards.get(d.id);
-  const from = JSON.stringify([end?.text, end ? answered[d.id] : d, menu === d.id, problems.get(d.id), unopened.get(d.id), iso(new Date()), say().locale, face.field, face.tight, notes, place]);
+  const from = JSON.stringify([end?.text, end ? answered[d.id] : d, menu === d.id, closing === d.id, problems.get(d.id), unopened.get(d.id), iso(new Date()), say().locale, face.field, face.tight, notes, place]);
   if (old?.from === from) return old.element;
   const before = old?.element.contains(document.activeElement) && document.activeElement.matches("textarea") ? document.activeElement : null, typing = before && [before.selectionStart, before.selectionEnd];
   const element = end ? finishedCard(end, answered[d.id]) : wholeCard(d, `${page}/`, { takesNotes: notes, place }), words = before && [...element.querySelectorAll("textarea")].find((one) => one.id === before.id);

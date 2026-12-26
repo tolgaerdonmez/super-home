@@ -197,6 +197,7 @@ let decisions = [], answered = {}, raw = "", theme = "", broken = 0, lost = fals
 let only = localStorage.getItem("only") ?? ""; // the superagent whose cards are shown, or all
 let menu = null; // the card whose "Ertele" menu is open
 let days = null; // the step card whose days are shown
+let closing = null, closingWhy = ""; // the card whose "Kapat" confirmation is open, and its optional local note
 let takesNotes = false, takesSpots = false; // an older server would drop them without a word
 const opened = new Set(); // "id place" of the note fields that are open and still empty
 const cards = new Map(); // id → { element, from }: only changed cards are drawn again, so typing is never disturbed
@@ -250,6 +251,7 @@ function take(text) {
   takesSpots = Boolean(state.spots);
   goes = new Map(Object.entries(state.left ?? {}).map(([id, seconds]) => [id, Date.now() + seconds * 1000]));
   for (const d of decisions) finished.delete(d.id); // open again, here or elsewhere
+  if (closing && !decisions.some((d) => d.id === closing)) { closing = null; closingWhy = ""; }
   if (theme && theme !== state.theme) $("#theme").href = `/theme.css?${state.theme}`;
   theme = state.theme;
 }
@@ -347,7 +349,7 @@ function openCard(d, place) {
   const card = el("article", "card"), mine = draft(d.id);
   const finish = (text) => () => { finished.set(d.id, { decision: d, text, draft: draft(d.id) }); keep(d.id, { option: null, text: "", picks: {}, notes: {}, spots: [] }); for (const key of opened) if (key.startsWith(`${d.id} `)) opened.delete(key); menu = null; sent = d.id; };
 
-  const top = el("div", "top"), postpone = el("div", "menu");
+  const top = el("div", "top"), postpone = el("div", "menu"), actions = el("div", "actions");
   if (d.due) top.append(el("span", isSoon(d) ? "soon" : "", short(d.due)), el("span", "", "·"));
   const names = el("span", "names");
   for (const x of [d, ...d.joined]) {
@@ -357,10 +359,10 @@ function openCard(d, place) {
   }
   top.append(names);
   if (place) top.append(el("span", "", "·"), Object.assign(el("span", "place", place), { title: "Aynı işin kararları" }));
-  top.append(el("span", "space"), postpone);
+  top.append(el("span", "space"), actions);
   // What was typed stays for the day the card comes back.
   const postponeTo = (until, text) => write("/api/later", { id: d.id, wording: d.wording, until }, () => { finished.set(d.id, { decision: d, text, draft: draft(d.id) }); menu = days = null; });
-  const toggle = button("button", "Ertele", () => { menu = menu === d.id ? null : d.id; draw(); $(menu ? ".popup button" : ".menu > button", cards.get(d.id).element)?.focus(); });
+  const toggle = button("button", "Ertele", () => { menu = menu === d.id ? null : d.id; closing = null; days = null; closingWhy = ""; draw(); $(menu ? ".popup button" : ".menu > button", cards.get(d.id).element)?.focus(); });
   toggle.setAttribute("aria-expanded", menu === d.id);
   if (!d.step) postpone.append(toggle); // a step has its own row for this
   if (menu === d.id) {
@@ -372,11 +374,47 @@ function openCard(d, place) {
     }));
     postpone.append(popup);
   }
+  // Closing sends nothing to any agent; it is confirmed because there is no undo.
+  const closeToggle = button("button close-toggle", "Kapat", () => {
+    const opening = closing !== d.id;
+    closing = opening ? d.id : null; closingWhy = ""; menu = days = null;
+    draw();
+    $(opening ? ".close-confirm .close-cancel" : ".close-toggle", cards.get(d.id).element)?.focus();
+  });
+  closeToggle.setAttribute("aria-expanded", closing === d.id);
+  closeToggle.setAttribute("aria-controls", `close-${d.id}`);
+  actions.append(closeToggle, postpone);
 
   const question = el("h3", "", d.question);
   question.id = `q-${d.id}`;
   card.setAttribute("aria-labelledby", question.id);
   card.append(top, question, linked("p", "why", d.why));
+  if (closing === d.id) {
+    const confirm = el("div", "close-confirm");
+    confirm.id = `close-${d.id}`;
+    confirm.setAttribute("role", "group");
+    confirm.setAttribute("aria-label", "Kartı kapat");
+    const note = Object.assign(el("input"), { type: "text", value: closingWhy, placeholder: "İsteğe bağlı not (sana kalır)", maxLength: 240 });
+    note.setAttribute("aria-label", "Kapatma notu (isteğe bağlı, yalnız sende kalır)");
+    note.oninput = () => { closingWhy = note.value; };
+    note.onkeydown = (event) => { if (event.key === "Escape") { event.stopPropagation(); closing = null; closingWhy = ""; draw(); $(".close-toggle", cards.get(d.id).element)?.focus(); } };
+    const go = button("button close-go", "Kapat", () => {
+      const why = closingWhy.trim();
+      write("/api/dismiss", { id: d.id, ...(why ? { why } : {}) }, () => {
+        keep(d.id, { option: null, text: "", picks: {}, notes: {}, spots: [] });
+        for (const key of opened) if (key.startsWith(`${d.id} `)) opened.delete(key);
+        closing = null; closingWhy = ""; menu = days = null; finished.delete(d.id);
+        if (touched === d.id) touched = null;
+        if (sent === d.id) sent = null;
+        cards.delete(d.id);
+      });
+    });
+    const cancel = button("button close-cancel", "Vazgeç", () => { closing = null; closingWhy = ""; draw(); $(".close-toggle", cards.get(d.id).element)?.focus(); });
+    const row = el("div", "close-actions");
+    row.append(go, cancel);
+    confirm.append(el("p", "", "Agent'a bir şey gönderilmez; kart kapanır."), note, row);
+    card.append(confirm);
+  }
   if (d.joined.length) card.append(...d.joined.map((x) => linked("p", "why also", `${one(x)}: ${x.why}`)));
   if (d.changed) card.append(linked("p", "why changed", `Yeniden soruluyor, çünkü: ${d.changed}`));
   if (d.files.length) {
@@ -415,7 +453,7 @@ function openCard(d, place) {
       options.append(row);
     }
     if (d.step) {
-      const later = button("option", null, () => { days = days === d.id ? null : d.id; draw(); $(days ? ".days button" : ".option.later", cards.get(d.id).element)?.focus(); });
+      const later = button("option", null, () => { days = days === d.id ? null : d.id; closing = null; menu = null; closingWhy = ""; draw(); $(days ? ".days button" : ".option.later", cards.get(d.id).element)?.focus(); });
       later.classList.add("later");
       later.setAttribute("aria-expanded", days === d.id);
       later.append(el("span", "radio"), Object.assign(el("span", "text")));
@@ -504,7 +542,7 @@ function openCard(d, place) {
   card.changed = mark; // what is written on a large picture
   words.oninput = () => { keep(d.id, { text: words.value }); mark(); };
   card.onkeydown = (e) => { if (e.key === "Enter" && e.metaKey && !send.disabled) { e.preventDefault(); send.click(); }
-    if (e.key === "Escape" && !menu && draft(d.id).option) { keep(d.id, { option: null }); mark(); }
+    if (e.key === "Escape" && !menu && !closing && !days && draft(d.id).option) { keep(d.id, { option: null }); mark(); }
   };
   check();
   const box = el("div", "box");
@@ -560,7 +598,7 @@ function drawBar() {
 /** The card for one decision: the one on screen, unless something about it changed. */
 function cardFor(d, place) {
   const end = finished.get(d.id), old = cards.get(d.id);
-  const from = JSON.stringify([end ? [end.text, answered[d.id]] : [d, place, takesNotes], menu === d.id, days === d.id, problems.get(d.id), iso(new Date())]);
+  const from = JSON.stringify([end ? [end.text, answered[d.id]] : [d, place, takesNotes], menu === d.id, days === d.id, closing === d.id, problems.get(d.id), iso(new Date())]);
   if (old?.from === from) return old.element;
   const words = old?.element.contains(document.activeElement) && document.activeElement.matches("textarea") ? document.activeElement : null;
   const typing = words && [words.selectionStart, words.selectionEnd];
@@ -624,11 +662,20 @@ function draw() {
 }
 
 addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || !menu) return;
-  const id = menu;
-  menu = null;
-  draw();
-  $(".menu > button", cards.get(id).element)?.focus();
+  if (e.key !== "Escape") return;
+  if (menu) {
+    const id = menu;
+    menu = null;
+    draw();
+    $(".menu > button", cards.get(id).element)?.focus();
+    return;
+  }
+  if (closing) {
+    const id = closing;
+    closing = null; closingWhy = "";
+    draw();
+    $(".close-toggle", cards.get(id).element)?.focus();
+  }
 });
 addEventListener("click", (e) => { if (menu && !e.target.closest(".menu")) { menu = null; draw(); } });
 document.addEventListener("visibilitychange", refresh);

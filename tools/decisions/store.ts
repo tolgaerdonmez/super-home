@@ -50,6 +50,8 @@ export type Decision = {
   heard?: { until: string; boss: boolean };
   applied?: { result: string; when: string };
   withdrawn?: { reason: string; when: string };
+  /** The user closed the card without answering; nothing is sent to any agent. */
+  dismissed?: { when: string; why?: string };
   /**
    * This agent waits for the same as the card named here. The user sees only that card; this record carries the answer to
    * this agent, which carries it out for itself. Its question and options are a copy, so it can stand alone at any time.
@@ -77,13 +79,14 @@ function wrongPart(d: Decision): string | undefined {
     at: d.at === undefined || text(d.at),
     answer: d.answer === undefined || (d.answer !== null && text(d.answer.words) && text(d.answer.when) && isTexts(d.answer.picks) && isTexts(d.answer.notes) && (d.answer.spots === undefined || isList(d.answer.spots, (s) => text(s.picture) && text(s.text) && isPercent(s.x) && isPercent(s.y)))),
     joins: d.joins === undefined || (d.joins !== null && text(d.joins.id) && text(d.joins.why)),
+    dismissed: d.dismissed === undefined || (d.dismissed !== null && text(d.dismissed.when) && (d.dismissed.why === undefined || text(d.dismissed.why))),
     was: d.was === undefined || text(d.was),
     asker: d.asker === undefined || (d.asker !== null && text(d.asker.runtime) && typeof d.asker.address === "object" && d.asker.address !== null),
   };
   return Object.keys(parts).find((name) => !parts[name]);
 }
 
-export type State = "open" | "later" | "answered" | "applied" | "withdrawn";
+export type State = "open" | "later" | "answered" | "applied" | "withdrawn" | "dismissed";
 
 /** A refusal says what is wrong and what would pass. */
 export class Refused extends Error {
@@ -118,6 +121,7 @@ function realDate(text: string): boolean {
 /** Derived, never stored. A postponed decision is open again on its day. */
 export function stateOf(d: Decision, day = today()): State {
   if (d.withdrawn) return "withdrawn";
+  if (d.dismissed) return "dismissed";
   if (d.applied) return "applied";
   if (d.answer) return "answered";
   return d.later && d.later.until > day ? "later" : "open";
@@ -134,7 +138,7 @@ export function cardOf(d: Decision, all: Decision[]): Decision {
   return card && (waits(card) || (stateOf(card) === "answered" && !waits(d))) ? card : d;
 }
 /** The agents that joined a card and still wait for it or for its answer. */
-export const joinedTo = (id: string, all: Decision[]) => all.filter((d) => d.joins?.id === id && !d.withdrawn);
+export const joinedTo = (id: string, all: Decision[]) => all.filter((d) => d.joins?.id === id && !d.withdrawn && !d.dismissed);
 const waits = (d: Decision) => ["open", "later"].includes(stateOf(d));
 
 /** The user wrote last, so the agent owes an answer. */
@@ -142,7 +146,7 @@ export const owesReply = (d: Decision) => d.thread?.at(-1)?.from === "user";
 
 /** When the newest thing happened that the asker was not told, or null. */
 export function unheard(d: Decision): string | null {
-  if (d.applied || d.withdrawn) return null;
+  if (d.applied || d.withdrawn || d.dismissed) return null;
   const newest = [d.answer?.when, owesReply(d) ? d.thread!.at(-1)!.when : undefined, d.answer ? undefined : d.takenBack].filter((x): x is string => Boolean(x)).sort().at(-1);
   return newest && newest > (d.heard?.until ?? "") ? newest : null;
 }
@@ -392,15 +396,15 @@ export class Store {
     const same = all.find((x) => x.id === d.id);
     if (same) {
       throw new Refused(`'${d.id}' exists already (${stateOf(same)}${same.answer ? `, answered: ${answerText(same)}` : ""})`,
-        same.answer || same.withdrawn ? ["Act on the answer. If the facts changed, ask under a new id with --again and --changed"] : [`Run \`revise ${d.id}\` to change it`]);
+        same.dismissed ? ["Pick a new id; the user closed this card without answering"] : same.answer || same.withdrawn ? ["Act on the answer. If the facts changed, ask under a new id with --again and --changed"] : [`Run \`revise ${d.id}\` to change it`]);
     }
     if (d.again) {
       const earlier = all.find((x) => x.id === d.again!.id);
-      if (!earlier?.answer) throw new Refused(`--again must name an answered decision; '${d.again.id}' is not one`);
+      if (!earlier?.answer || stateOf(earlier) === "dismissed") throw new Refused(`--again must name an answered decision; '${d.again.id}' is not one`);
     }
-    // The same choice on the same task was settled already.
+    // The same choice on the same task was settled already. A card the user dismissed settles nothing.
     const key = (x: Decision) => x.options.map((o) => o.id).sort().join();
-    const settled = d.options.length && !d.step ? all.filter((x) => !x.step && x.agent === d.agent && x.task === d.task && x.answer && key(x) === key(d)).sort((a, b) => b.answer!.when.localeCompare(a.answer!.when))[0] : undefined;
+    const settled = d.options.length && !d.step ? all.filter((x) => !x.step && x.agent === d.agent && x.task === d.task && x.answer && stateOf(x) !== "dismissed" && key(x) === key(d)).sort((a, b) => b.answer!.when.localeCompare(a.answer!.when))[0] : undefined;
     if (settled && d.again?.id !== settled.id) {
       throw new Refused(`The user already answered this in '${settled.id}': ${answerText(settled)}`,
         [`Act on that answer. If the facts changed: --again ${settled.id} --changed "<what changed>"`, "If it is a different question, give the options ids that say so"]);
@@ -536,7 +540,7 @@ export class Store {
       const d = this.get(id);
       d.heard = { until, boss };
       // Taken back while the message was on its way: the agent must hear that too.
-      if (answer && !d.answer && !d.applied && !d.withdrawn) d.takenBack = new Date().toISOString();
+      if (answer && !d.answer && !d.applied && !d.withdrawn && !d.dismissed) d.takenBack = new Date().toISOString();
       this.write(d);
     });
   }
@@ -566,6 +570,30 @@ export class Store {
     });
   }
 
+  /**
+   * The user closes a card without answering: no agent is messaged or woken, and the record stays for audit.
+   * Joined copies close with it; nobody takes the card over as on `withdraw`.
+   */
+  dismiss(id: string, why = "") {
+    return this.locked(() => {
+      const note = why.trim();
+      if (note.length > 240) throw new Refused(`why has ${note.length} characters, at most 240`);
+      const d = this.get(id), state = stateOf(d);
+      if (state === "dismissed") return d; // idempotent when another request closed it
+      if (state === "applied" || state === "withdrawn") {
+        const detail = state === "applied" ? `: ${d.applied!.result}` : `: ${d.withdrawn!.reason}`;
+        throw new Refused(`'${id}' is ${state}${detail}`, ["Only an open, postponed or answered card can be closed without sending an answer"]);
+      }
+      const group = this.everyone(id), acted = group.find((one) => stateOf(one) === "applied");
+      if (acted) throw new Refused(`'${acted.id}' is applied: ${acted.applied!.result}`, ["Nothing can be dismissed once one of those who waited has acted on it"]);
+      const when = new Date().toISOString();
+      for (const one of group) if (stateOf(one) !== "dismissed") this.edit(one.id, ["open", "later", "answered"], (x) => {
+        x.dismissed = { when, ...(note ? { why: note } : {}) };
+      });
+      return this.get(id);
+    });
+  }
+
   /** What an agent still has to do in the inbox. The stop hook shows these. */
   problems(agent: string): string[] {
     this.needAgent(agent);
@@ -573,7 +601,9 @@ export class Store {
     const mine = decisions.filter((d) => d.agent === agent);
     const tasks = this.tasks(agent);
     const pending = mine.filter((d) => ["open", "later", "answered"].includes(stateOf(d)));
-    const missing = [...tasks].filter(([task, waits]) => waits && !pending.some((d) => d.task === task)).map(([task]) => task);
+    // A card the user closed is not a missing decision: the agent is not stopped to ask again.
+    const dismissed = new Set(mine.filter((d) => stateOf(d) === "dismissed").map((d) => d.task));
+    const missing = [...tasks].filter(([task, waits]) => waits && !pending.some((d) => d.task === task) && !dismissed.has(task)).map(([task]) => task);
     // What a worker asked is the worker's to carry out, unless it is gone and the news came here instead.
     const own = (d: Decision) => !this.askedByOther(d) || Boolean(d.heard?.boss);
     const answered = mine.filter((d) => stateOf(d) === "answered" && own(d));

@@ -67,9 +67,9 @@ export function serve({ store = new Store(), port = PORT, theme = themeCss, runt
       spots: true, // the same for notes on a spot of a picture
       // Not on the card itself: the Decisions mod refuses to draw a card with a field it doesn't know.
       asked: Object.fromEntries(cards.map((d) => [d.id, { task: d.task, at: d.at ?? d.asked, ...(d.was ? { was: d.was } : {}) }])),
-      joined: Object.fromEntries(decisions.filter((d) => stateOf(d) === "open" || d.answer).map((d) => [d.id, joinedTo(d.id, decisions).map((x) => ({ id: x.id, ...whoAsked(x), why: x.joins!.why }))]).filter(([, list]) => list!.length)),
+      joined: Object.fromEntries(decisions.filter((d) => stateOf(d) === "open" || (d.answer && stateOf(d) !== "dismissed")).map((d) => [d.id, joinedTo(d.id, decisions).map((x) => ({ id: x.id, ...whoAsked(x), why: x.joins!.why }))]).filter(([, list]) => list!.length)),
       // What became of the answers of the last day, for cards that still stand on the page.
-      answered: Object.fromEntries(decisions.filter((d) => d.answer && Date.now() - Date.parse(d.answer.when) < 864e5).map((d) => [d.id, progressOfAll(d, decisions)])),
+      answered: Object.fromEntries(decisions.filter((d) => stateOf(d) !== "dismissed" && d.answer && Date.now() - Date.parse(d.answer.when) < 864e5).map((d) => [d.id, progressOfAll(d, decisions)])),
       // Until an answer goes to its agent, or to the first of several.
       left: Object.fromEntries(Object.keys(left).map((id) => [id, Math.min(...[id, ...joinedTo(id, decisions).map((d) => d.id)].flatMap((x) => left[x] ?? []))])),
       decisions: cards.map(({ id, agent, question, why, options, recommended, urgent, due, images, files, again, thread, step, asker, review }) =>
@@ -91,6 +91,7 @@ export function serve({ store = new Store(), port = PORT, theme = themeCss, runt
     },
     "/api/ask": (b) => store.say(open(b).id, "user", String(b.text ?? "")),
     "/api/later": (b) => store.later(open(b).id, String(b.until ?? "")),
+    "/api/dismiss": (b) => { store.dismiss(String(b.id ?? ""), typeof b.why === "string" ? b.why : ""); },
     "/api/undo": (b) => {
       const d = store.get(String(b.id));
       if (!["answered", "later"].includes(stateOf(d)) || (d.answer && joinedTo(d.id, store.read().decisions).some((x) => x.applied))) throw new Told("Geri alınamadı: agent bu kararı uygulamış bile. Ona sohbetten yaz.");

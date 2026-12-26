@@ -3,12 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { Presence, Orchestrator } from "../../orchestrators/orchestrator.ts";
-import { Courier } from "./deliver.ts";
+import { Courier, secondsLeft } from "./deliver.ts";
 import { checkLogin } from "./screen/login.ts";
 import { Saver } from "./screen/save.ts";
 import { unasked } from "./spoken.ts";
 import { drawSpots } from "./spots.ts";
-import { answerText, cardOf, type Decision, notesOf, stateOf, Store, today } from "./store.ts";
+import { answerText, cardOf, type Decision, notesOf, stateOf, Store, today, unheard } from "./store.ts";
 
 let home: string;
 let store: Store;
@@ -35,6 +35,73 @@ function cli(args: string[], thread = "BOSS") {
   return { code: done.exitCode, out: done.stdout.toString() + done.stderr.toString() };
 }
 const ASK = ["ask", "send-it", "--task", "job", "--question", "Send it?", "--why", "Ready.", "--option", "yes=Yes :: today", "--option", "no=No", "--recommend", "yes"];
+
+test("the user can close a card without sending anything", async () => {
+  const at = (thread: string) => ({ runtime: "t3code", address: { thread } });
+  const sent: string[] = [], runtime: Orchestrator = { name: "t3code", whereAmI: () => null, presence: async () => "free", send: async (_, text) => { sent.push(text); } };
+  store.ask(make({ id: "open-one", asker: at("W") }));
+  store.dismiss("open-one", "  eski kaldı  ");
+  expect(store.get("open-one").dismissed).toMatchObject({ why: "eski kaldı", when: expect.any(String) });
+  expect(stateOf(store.get("open-one"))).toBe("dismissed");
+  expect(fs.existsSync(path.join(home, "agents/main/decisions/open-one.json"))).toBe(true); // kept for audit
+  expect(store.problems("main")).toEqual([]); // the waiting task does not ask again
+  expect(clientList()).not.toContain("open-one");
+  expect(clientList("--open")).not.toContain("open-one");
+  expect(cli([]).out).not.toContain("open-one");
+  expect(clientList("--all")).toContain("dismissed");
+  expect(cli(["show", "open-one"]).out).toMatch(/state: dismissed[^]*eski kaldı/);
+
+  store.ask(make({ id: "later-one" }));
+  store.later("later-one", day(2));
+  store.dismiss("later-one");
+  expect(stateOf(store.get("later-one"), day(2))).toBe("dismissed");
+  expect(store.get("later-one").dismissed).toEqual({ when: expect.any(String) });
+
+  store.ask(make({ id: "answered-one", asker: at("W") }));
+  store.answer("answered-one", "yes", "eski cevap", "screen");
+  expect(unheard(store.get("answered-one"))).not.toBeNull();
+  store.dismiss("answered-one", "artık gerek yok");
+  expect(stateOf(store.get("answered-one"))).toBe("dismissed");
+  expect(unheard(store.get("answered-one"))).toBeNull();
+  expect(secondsLeft(store, store.read().decisions, Date.now())).not.toHaveProperty("answered-one");
+  await new Courier(store, [runtime]).round(Date.now() + 120_000);
+  expect(sent).toEqual([]); // no agent was triggered or messaged
+  expect(store.problems("main")).toEqual([]);
+  // A dismissed answer is not an answer the next ask is compared with.
+  store.ask(make({ id: "asked-again" }));
+  expect(stateOf(store.get("asked-again"))).toBe("open");
+});
+
+test("closing a card closes all who joined it, with nobody taking it over", () => {
+  fs.writeFileSync(path.join(home, "agents/main/threads.json"), JSON.stringify({ active: { id: "t3:BOSS" }, workers: { W: { task: "job: bir" }, W2: { task: "calm: iki" } } }));
+  const at = (thread: string) => ({ runtime: "t3code", address: { thread } });
+  store.ask(make({ id: "login", step: true, question: "Log in?", options: [{ id: "done", label: "Yaptım" }, { id: "wont", label: "Yapmayacağım" }], recommended: null, asker: at("W") }));
+  store.join("login", { agent: "main", task: "calm", why: "Then I read the calendar", asker: at("W2") });
+  expect(store.dismiss("login", "kullanmıyorum").dismissed).toBeDefined();
+  expect(["login", "login-calm"].map((id) => stateOf(store.get(id)))).toEqual(["dismissed", "dismissed"]);
+  expect(store.get("login-calm")).toMatchObject({ joins: { id: "login" } }); // no heir takeover
+  expect(store.get("login-calm")).not.toHaveProperty("was");
+  expect(store.read().decisions.filter((d) => ["open", "later"].includes(stateOf(d)))).toEqual([]);
+  expect(store.problems("main")).toEqual([]);
+});
+
+test("closing a card is safe to repeat and refused once it is done or withdrawn", () => {
+  store.ask(make());
+  const once = store.dismiss("send-it", "ilk");
+  const twice = store.dismiss("send-it", "ikinci");
+  expect(twice.dismissed).toEqual(once.dismissed); // idempotent, first note kept
+  store.ask(make({ id: "done", options: [{ id: "yes", label: "Yes" }, { id: "no", label: "No" }], recommended: "yes" }));
+  store.answer("done", "yes", "", "screen");
+  store.apply("done", "yapıldı");
+  expect(() => store.dismiss("done")).toThrow("is applied");
+  store.ask(make({ id: "gone", options: [{ id: "stay", label: "Stay" }, { id: "leave", label: "Leave" }], recommended: "stay" }));
+  store.withdraw("gone", "gerek yok");
+  expect(() => store.dismiss("gone")).toThrow("is withdrawn");
+  expect(() => store.dismiss("send-it", "x".repeat(241))).toThrow("at most 240");
+  expect(stateOf(store.get("done"))).toBe("applied");
+  expect(stateOf(store.get("gone"))).toBe("withdrawn");
+});
+const clientList = (flag?: string) => cli(["list", ...(flag ? [flag] : [])]).out;
 
 test("a decision goes from open to applied", () => {
   store.ask(make());

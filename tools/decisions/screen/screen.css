@@ -29,7 +29,7 @@ main { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
 .soon { color: var(--warning); }
 .button { height: 28px; padding: 0 9px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .button:hover { background: var(--hover); color: var(--foreground); }
-.top .button { margin-right: -9px; }
+.top .actions { display: flex; align-items: center; gap: 2px; margin-right: -9px; }
 h3 { font-size: 15px; line-height: 22px; font-weight: 600; margin: 2px 0 4px; text-wrap: pretty; overflow-wrap: anywhere; }
 .why { margin: 0; color: var(--muted); text-wrap: pretty; white-space: pre-line; overflow-wrap: anywhere; }
 .changed, .also { margin-top: 6px; }
@@ -115,6 +115,14 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .send:disabled { background: var(--fill); color: var(--muted); }
 .problem { margin: 8px 0 0; font-size: 13px; color: var(--error); }
 
+.close-confirm { margin: 10px 0 2px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--fill); }
+.close-confirm p { margin: 0; font-size: 13px; line-height: 18px; color: var(--muted); }
+.close-confirm input { width: 100%; margin-top: 8px; padding: 6px 10px; border: 1px solid var(--input); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; }
+.close-confirm input:focus { border-color: var(--ring); }
+.close-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.close-actions .button { padding: 0 12px; border: 1px solid var(--border); color: var(--foreground); }
+.close-actions .close-go { border-color: color-mix(in srgb, var(--error) 50%, var(--border)); color: var(--error); }
+
 .menu { position: relative; }
 .popup { position: absolute; right: -9px; top: 30px; z-index: 2; width: 220px; background: var(--popover); color: var(--foreground); border: 1px solid var(--border); border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
 .popup button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 6px 8px; border-radius: 5px; font-size: 13px; line-height: 20px; }
@@ -145,6 +153,7 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
   textarea.note, .note-for .note { min-height: 44px; font-size: 16px; }
   .days input { font-size: 16px; }
   .popup button { padding: 12px 8px; }
+  .close-confirm input { min-height: 44px; font-size: 16px; }
   textarea { font-size: 16px; padding: 12px 0; }
 }
 

@@ -126,6 +126,7 @@ export default ({ dataDir, send, status, watch }) => {
     answer: ({ id, wording, option, words, picks, notes }) => write("/api/answer", { id, wording, option, words, ...(picks ? { picks } : {}), ...(notes ? { notes } : {}) }),
     ask: ({ id, wording, text }) => write("/api/ask", { id, wording, text }),
     later: ({ id, wording, until }) => write("/api/later", { id, wording, until }),
+    dismiss: ({ id, wording, why }) => write("/api/dismiss", { id, ...(wording ? { wording } : {}), ...(why ? { why } : {}) }),
     undo: ({ id }) => write("/api/undo", { id }),
     async image({ id, which }) {
       if (!/^[a-z0-9-]+$/.test(id) || !/^(\d+|option\/[a-z0-9-]+|item\/[a-z0-9-]+\/[a-z0-9-]+)$/.test(which)) throw new Error("There is no such picture.");

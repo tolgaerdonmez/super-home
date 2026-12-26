@@ -20,7 +20,7 @@ async function problems(input: Input): Promise<string[]> {
   const { decisions } = store.read(), mine = decisions.filter((d) => sameAddress(d.asker, me));
 
   // An answer this thread was not told yet arrives as its next message.
-  const due = mine.filter((d) => (stateOf(d) === "answered" || (stateOf(d) !== "applied" && stateOf(d) !== "withdrawn" && owesReply(d))) && !unheard(d));
+  const due = mine.filter((d) => (stateOf(d) === "answered" || (stateOf(d) !== "applied" && stateOf(d) !== "withdrawn" && stateOf(d) !== "dismissed" && owesReply(d))) && !unheard(d));
   const key = (d: (typeof due)[number]) => `${d.id} ${d.answer?.when ?? d.thread!.at(-1)!.when}`;
   const fresh = due.filter((d) => !told.of(who).includes(key(d)));
   told.add(who, ...fresh.map(key));

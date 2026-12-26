@@ -252,7 +252,7 @@ const commands: Record<string, (args: string[]) => object | Promise<object>> = {
     if (v.agent) store.needAgent(v.agent);
     const { decisions, broken } = store.read();
     const mine = v.agent ? (d: Decision) => d.agent === v.agent : v.open ? () => true : inbox();
-    const shown = decisions.filter((d) => mine(d) && (v.open ? stateOf(d) === "open" && cardOf(d, decisions).id === d.id : v.all || !["applied", "withdrawn"].includes(stateOf(d))));
+    const shown = decisions.filter((d) => mine(d) && (v.open ? stateOf(d) === "open" && cardOf(d, decisions).id === d.id : v.all || !["applied", "withdrawn", "dismissed"].includes(stateOf(d))));
     return { count: shown.length, decisions: shown.map((d) => row(d, 0, decisions)), ...(broken.length ? { broken } : {}), help: [`Run \`${RUN} show <id>\` for one in full`] };
   },
   show(args) {
@@ -331,7 +331,7 @@ await runAxiCli({
       waiting_for_user: by("open").map((d) => row(d, 0, all)), postponed: by("later").length,
       answered_not_applied: by("answered").map((d) => ({ id: d.id, agent: d.agent, answer: answerText(d) })),
       user_wrote: decisions.filter((d) => ["open", "later", "answered"].includes(stateOf(d)) && owesReply(d)).map((d) => d.id),
-      ...(agent ? { answered_to_workers: decisions.filter((d) => d.answer && askedBy(d) && Date.now() - Date.parse(d.answer.when) < 2 * 864e5).map((d) => ({ id: d.id, worker: askedBy(d), answer: answerText(d), done: d.applied?.result ?? "not yet" })) } : {}),
+      ...(agent ? { answered_to_workers: decisions.filter((d) => stateOf(d) !== "dismissed" && d.answer && askedBy(d) && Date.now() - Date.parse(d.answer.when) < 2 * 864e5).map((d) => ({ id: d.id, worker: askedBy(d), answer: answerText(d), done: d.applied?.result ?? "not yet" })) } : {}),
       ...(broken.length ? { broken } : {}),
       ...(agent ? { you: agent, your_problems: store.problems(agent) } : {}),
       help: [`Run \`${RUN} show <id>\` for one in full`, `Run \`${RUN} ask --help\` to ask the user something`],

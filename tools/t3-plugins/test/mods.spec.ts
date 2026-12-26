@@ -966,7 +966,7 @@ const KINDS: Record<string, { card: object; shows: (card: import("@playwright/te
   } },
 };
 /** What an inbox holds that no card shows, and why. */
-const UNSEEN = { id: "", at: "only for the order", agent: "its name is on every card", task: "", question: "on every card", asked: "", mine: "for the superagent", machine: "for the superagent", later: "comes back on its day", answer: "no longer open", takenBack: "for the courier", heard: "for the courier", applied: "no longer open", withdrawn: "no longer open", joins: "the page keeps it off the card; who waits is not shown yet", was: "the page keeps it off the card, for what was begun to write" };
+const UNSEEN = { id: "", at: "only for the order", agent: "its name is on every card", task: "", question: "on every card", asked: "", mine: "for the superagent", machine: "for the superagent", later: "comes back on its day", answer: "no longer open", takenBack: "for the courier", heard: "for the courier", applied: "no longer open", withdrawn: "no longer open", dismissed: "closed by the user, no longer open", joins: "the page keeps it off the card; who waits is not shown yet", was: "the page keeps it off the card, for what was begun to write" };
 
 test.describe("every kind of card", () => {
   test.skip(REAL, "changes the records");

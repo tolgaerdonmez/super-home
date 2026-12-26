@@ -26,7 +26,7 @@ function check(store: Store, ends: number, now: number) {
     return;
   }
   // Whoever asked about this login first, a machine or an agent: once is enough.
-  if (cards.some((d) => !d.withdrawn && d.asked >= today(new Date(ends - 2 * DAY)))) return;
+  if (cards.some((d) => !["withdrawn", "dismissed"].includes(stateOf(d)) && d.asked >= today(new Date(ends - 2 * DAY)))) return;
   const at = new Date(ends), when = `${at.toLocaleDateString("tr", { day: "numeric", month: "long" })} ${at.toLocaleTimeString("tr", { hour: "2-digit", minute: "2-digit" })}`;
   store.ask({
     id: `${ID}-${today(at)}`, agent: OWNER, task: ID, machine: true, step: true, urgent: true, due: today(at), asked: today(new Date(now)),

@@ -26,6 +26,8 @@ Every half hour the server asks `claude auth status` when the login ends (`scree
 
 The buttons at the top show one superagent's cards or all. If the page ends by itself, `tmp/decisions-screen.log` says why.
 
+Every card has **Kapat** next to **Ertele**, with its own confirmation: *"Agent'a bir şey gönderilmez; kart kapanır."* An optional note stays in the record and is never sent to an agent. Closing sends nothing, wakes nobody, and leaves no answer, message or warning behind. It works for open, postponed and answered cards that are not yet applied; a card that is applied or withdrawn is refused with a clear message. If several agents joined the card, all of them close with it and nobody takes it over as on `withdraw`. The page writes it only through its authenticated `/api/dismiss` route; there is no agent CLI command for it.
+
 ## Who gets the answer
 
 `ask` stores where the asking agent can be reached (`asker`). The agent doesn't type it: each system it can run in has one file, `orchestrators/<name>/orchestrator.ts`, that says where an agent is, whether it is free, and how to send it a message. To support another system, write that file; without one everything works except the message.
@@ -100,6 +102,9 @@ One file per decision in `agents/<agent>/decisions/<id>.json`, committed like ev
 | later | the user postponed it; open again on that day |
 | answered | the agent has to act on it |
 | applied | done |
-| withdrawn | the user no longer has to decide |
+| withdrawn | the user no longer has to decide, because the agent or the page took it back |
+| dismissed | the user closed the card without answering; nothing was sent to any agent |
+
+A dismissed record keeps everything it held for audit (`dismissed: { when, why? }`), but `stateOf` treats it as terminal: `unheard`, delivery, `list`, the page state and its counts ignore it. A backlog task whose status is "waiting for user" and that had a dismissed decision is not reported as missing a decision by `problems()` / `check`, so no agent is stopped to ask again. (Worker settlement in `hooks/home.py` still needs the same `dismissed` check in `undecided`.)
 
 The idea comes from the cards in [Infinitary](https://github.com/infinitary-labs/infinitary-apps); no code was copied.

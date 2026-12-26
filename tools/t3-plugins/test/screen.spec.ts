@@ -54,6 +54,27 @@ test("with the mouse and the keys", async ({ page, url }) => {
   await expect(page.locator('.option[aria-pressed="true"]')).toHaveCount(1);
   expect(wrong).toEqual([]);
 });
+test("Kapat closes the card after confirmation without sending an answer", async ({ page, url }) => {
+  const wrong: string[] = [];
+  page.on("pageerror", (error) => wrong.push(error.message));
+  await page.goto(url);
+  const toggle = page.locator(".close-toggle"), confirm = page.locator(".close-confirm");
+  await toggle.click();
+  await expect(confirm).toContainText("Agent'a bir şey gönderilmez; kart kapanır.");
+  await expect(confirm.getByRole("button", { name: "Vazgeç", exact: true })).toBeFocused();
+  await confirm.getByRole("button", { name: "Vazgeç", exact: true }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  expect(await page.evaluate(async () => (await (await fetch("/api/state")).json()).decisions.length)).toBe(1);
+  await toggle.click();
+  await confirm.locator("input").fill("eski kaldı");
+  await confirm.getByRole("button", { name: "Kapat", exact: true }).click();
+  await expect(page.locator(".card")).toHaveCount(0);
+  await expect(page.getByText("Bekleyen karar yok.")).toBeVisible();
+  const state = await page.evaluate(async () => (await (await fetch("/api/state")).json()) as { decisions: unknown[]; answered: object; left: object });
+  expect([state.decisions.length, Object.keys(state.answered), Object.keys(state.left)]).toEqual([0, [], []]);
+  expect(wrong).toEqual([]);
+});
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   test("with fingers: swipe, pinch, tap outside, and the back gesture", async ({ page, url }) => {

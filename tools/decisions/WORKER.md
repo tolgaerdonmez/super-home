@@ -17,6 +17,7 @@ The user has an inbox for decisions, a page they often read on the phone. You re
   For pictures, files, details or anything else, use `decisions ask`.
 - Go on with what doesn't depend on the answer, then end your turn. Never guess. The answer comes to this thread as a message that starts with `[Karar kutusu]` (or your configured prefix): carry it out, then `decisions apply <id> --result "..."`. Notes under single options come first in it and can change what the pick means.
 - The user may write to you under the card. Answer there with `decisions say <id> "..."`; the card stays open until they decide.
+- The user can also close a card on the page (**Kapat**) without answering: nothing is sent to you and the card is simply gone. Do not ask again for the same thing unless something changed.
 - Anything with a look: ask your two or three biggest choices before you build them, with a picture per option. At the end, the small ones that belong together go on one `decisions ask --review`, with what you built selected.
 - One question, one card; open several if you need them. `--review` is only for what the user can wave through at once, not for big or independent questions.
 - Read the question and the first option together before you send: the option must answer the question. Don't ask about what is done already, and give no options to something that is only to be read.
