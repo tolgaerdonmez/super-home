@@ -39,6 +39,19 @@ test("a settled superagent stands in the list with its workers, and nobody is li
   expect(items.filter((one) => one.under).some((one) => "stays" in one)).toBe(false);
   expect(new Set(items.map((one) => one.id)).size).toBe(items.length);
 });
+test("number jumps name the visible superagents in the drawn order", async () => {
+  const headsOf = (items: { id: string; hidden?: boolean; html?: string }[]) => items.filter((one) => /class="lead/.test(one.html ?? "") && !one.hidden).map((one) => one.id);
+  for (const view of [{}, { sort: "name" }, { sort: "newest" }, { show: "mine" }, { show: "mine", sort: "name" }]) {
+    const { items, jumps } = await asked(OWN, { teams: TEAMS, threads: THREADS, view });
+    expect(jumps).toEqual(headsOf(items).slice(0, 9));
+  }
+  // A pinned superagent stands first even when the names sort another first.
+  const threads = [thread("Zeta", { threadId: "zeta", id: "e:zeta", section: "pinned" }), ...THREADS.filter((one) => !["e:Supe", "e:Alone"].includes(one.id))];
+  const teams = [{ name: "m-main", lead: "Supe", workers: [] }, { name: "z-pinned", lead: "zeta", workers: [] }, { name: "a-alone", lead: "Alone", workers: [] }];
+  const ordered = await asked(OWN, { teams, threads, view: { sort: "name" } });
+  expect(ordered.jumps).toEqual(headsOf(ordered.items).slice(0, 9));
+  expect(ordered.jumps[0]).toBe("e:zeta");
+});
 test("sorting and filters work together", async () => {
   const names = async (view: object) => shown((await asked(OWN, { teams: TEAMS, threads: THREADS, view })).items);
   expect(await names({ show: "mine" })).toEqual(["Supe", "w9"]);

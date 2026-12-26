@@ -2,7 +2,7 @@
   "api": 1,
   "title": "Superagents",
   "icon": "bot",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "places": {
     "list": "threads.js",
     "settings": "settings.html",

@@ -1,6 +1,6 @@
 # Superagents
 
-A standalone [`t3-forge`](https://github.com/tolgaerdonmez/t3-forge) mod for T3 Code (v2.0.2). It groups worker threads under their superagent in T3 Code's sidebar, draws each superagent as a small status figure, and adds a phone start page. It works **without** a decision inbox and has no button at the bottom of the desktop sidebar.
+A standalone [`t3-forge`](https://github.com/tolgaerdonmez/t3-forge) mod for T3 Code (v2.0.3). It groups worker threads under their superagent in T3 Code's sidebar, draws each superagent as a small status figure, and adds a phone start page. It works **without** a decision inbox and has no button at the bottom of the desktop sidebar.
 
 ![Superagents in T3 Code: grouped superagent and worker rows with figures beside a chat answer and a decisions card.](../../../../docs/pictures/superagents-desktop.png)
 
@@ -9,6 +9,7 @@ The chat card and line above the composer in this screenshot come from the optio
 ## What you get
 
 - **Sidebar thread list.** Workers listed in `<home>/agents/<name>/threads.json` (and, by default, child threads with T3 Code `parent` metadata) appear under their superagent. A row summarizes worker states in words, can fold its workers, and offers `Show`, `Sort` and `Customize…` in the filter menu. Move a superagent with drag or `Alt+↑`/`Alt+↓` to keep your own order.
+- **Number jumps.** **⌘1…⌘9** (Ctrl+1…9 elsewhere, or whatever T3 Code binds for **Thread: Jump: 1…9**) open the superagents' own threads in the order the list shows them. Drafts, workers and other threads are skipped; a number with no superagent falls back to T3 Code's own jump, and the jump hints match.
 - **Status figures.** Every superagent gets a figure whose pose shows how it stands: working, waiting for you, failed, idle, or watching while its workers work. It appears in the thread list and beside the latest assistant answer in the superagent's chat. Signs, colors, movement and visibility can be changed per superagent.
 - **Phone start page (`start`).** A yard of walking figures shows each superagent with its state, open decisions (when enabled) and waiting workers. On a phone it opens as a start page; tap a figure for its sheet with **Open chat**, decisions and workers. On desktop the mod has no sidebar button; the thread list and **Customize… → Superagents** are its places.
 - **Settings (`settings`).** The **Superagents** and **Workers** tabs lay out each row by dragging or arrow keys between Top, Middle, Bottom and Hidden, with compact/normal/roomy density. **Figures** controls movement and figure assignment. **Setup** holds the home folder, decision-inbox mode, parent grouping and onboarding prompt.
@@ -19,6 +20,12 @@ The chat card and line above the composer in this screenshot come from the optio
 | ![Customize dialog with row layout lanes](../../../../docs/pictures/superagents-settings.png) |
 
 <p><img src="../../../../docs/pictures/superagents-mobile.png" alt="Superagents start page on a phone with status figures" width="300"></p>
+
+## Keyboard shortcuts
+
+**⌘1…⌘9** (Ctrl+1…9 elsewhere, or whatever T3 Code binds for **Thread: Jump: 1…9**) open the superagent threads in the order the list draws them. Drafts, workers and other threads are skipped; a number past the last superagent falls back to T3 Code's own jump. While the modifier is held, only the superagent rows show their shortcut hint.
+
+Needs a `t3-forge` host that reads a list mod's `jumps` (the next release after 0.2.0). On an older host the mod works as before and T3 Code keeps its own jumps.
 
 ## Works without a decision inbox
 

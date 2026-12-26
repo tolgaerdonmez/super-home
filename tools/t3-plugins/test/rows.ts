@@ -7,7 +7,7 @@ import type { ListControl, ListItem, ThreadInfo } from "../.forge/shared/protoco
 export { readAnswer } from "../.forge/host/list/arrange.ts";
 
 interface Asked { teams: unknown; threads: readonly Partial<ThreadInfo>[]; /** What it was asked before, in turn. */ before?: readonly (readonly Partial<ThreadInfo>[])[]; view?: object; rows?: unknown; figures?: unknown; language?: string }
-export async function asked(own: string, { teams, threads, before = [], view = {}, rows, figures, language = "en" }: Asked): Promise<{ items: ListItem[]; controls: ListControl[] }> {
+export async function asked(own: string, { teams, threads, before = [], view = {}, rows, figures, language = "en" }: Asked): Promise<{ items: ListItem[]; controls: ListControl[]; jumps: string[] }> {
   // A copy, because a module is loaded once per address.
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "rows-")), topics = new Map<string, (value: unknown) => void>();
   fs.cpSync(own, folder, { recursive: true });
@@ -20,6 +20,7 @@ export async function asked(own: string, { teams, threads, before = [], view = {
     if (rows !== undefined) topics.get("rows")!(rows);
     for (const earlier of before) mod.list(earlier, view);
     // As plain data, the way it reaches the host.
-    return JSON.parse(JSON.stringify({ items: mod.list(threads, view), controls: mod.controls }));
+    const items = mod.list(threads, view), jumps = typeof mod.jumps === "function" ? mod.jumps(threads, view) : [];
+    return JSON.parse(JSON.stringify({ items, controls: mod.controls, jumps }));
   } finally { fs.rmSync(folder, { recursive: true, force: true }); }
 }

@@ -27,6 +27,8 @@ const own = echoes();
 /** Whoever is new goes to the end. */
 const inMyOrder = (names) => [...order.filter((name) => names.includes(name)), ...names.filter((name) => !order.includes(name))];
 let teams = [], rows = clean(null), figures = cleanFigures(null);
+/** Where T3 Code's number shortcuts lead: the superagents on screen, top to bottom. */
+let jumps = [];
 
 /** How a superagent and its workers stand, in one short line. */
 function summary(head, workers) {
@@ -96,7 +98,7 @@ export default {
       : view.sort === "name" ? list.toSorted((a, b) => a.title.localeCompare(b.title, t3.language, { numeric: true }))
       : list;
     const wanted = (thread) => view.show !== "mine" || isMine(thread);
-    const taken = new Set(), answer = [];
+    const taken = new Set(), answer = [], visible = [];
     const leads = teams.map((team, index) => ({ team, index, head: byId.get(team.lead) })).filter(({ head }) => head), isLead = new Set(leads.map(({ head }) => head.id));
     // As T3 Code has the threads, not as the folders are called.
     const heads = sorted(inPlace(open.filter((thread) => isLead.has(thread.id)))), listed = leads.toSorted((a, b) => heads.indexOf(a.head) - heads.indexOf(b.head));
@@ -107,14 +109,20 @@ export default {
       const mine = new Set(team.workers), workers = open.filter((thread) => mine.has(thread.threadId) && !taken.has(thread.id) && !isLead.has(thread.id)), folded = Boolean(view[`folded:${team.name}`]);
       for (const thread of [head, ...workers]) taken.add(thread.id);
       // Said before it works: T3 Code uses the last answer until the next one, and would show the row down there for a moment and scroll after it.
-      answer.push({ id: head.id, ...(head.section === "pinned" ? {} : { section: "active" }), hidden: !wanted(head) && !workers.some(wanted), html: lead(team, index, head, workers, folded), movable: true, stays: true, menu: [{ id: "superagent", label: say().customize, opens: "settings" }] });
+      const hidden = !wanted(head) && !workers.some(wanted);
+      answer.push({ id: head.id, ...(head.section === "pinned" ? {} : { section: "active" }), hidden, html: lead(team, index, head, workers, folded), movable: true, stays: true, menu: [{ id: "superagent", label: say().customize, opens: "settings" }] });
+      if (!hidden) visible.push({ id: head.id, pinned: head.section === "pinned" });
       // Folded, none is shown: the superagent's own row says how many wait or failed.
       for (const thread of sorted(workers)) answer.push({ id: thread.id, under: head.id, hidden: !wanted(thread) || folded, html: worker(thread), menu: [{ id: "worker", label: say().customize, opens: "settings" }] });
     }
     for (const thread of sorted(open.filter((one) => !taken.has(one.id)))) answer.push({ id: thread.id, hidden: view.show === "teams" || !wanted(thread) });
+    // As the list draws them: pinned superagents first, then the rest, each in the order above.
+    jumps = [...visible.filter((one) => one.pinned), ...visible.filter((one) => !one.pinned)].map((one) => one.id).slice(0, 9);
     wake(figures);
     return answer;
   },
+  /** Where Cmd+1..9 (or whatever T3 Code binds for thread.jump.1..9) should lead. */
+  jumps() { return jumps; },
   /** From whatever order they stood in, the user's own is made of it, and chosen. */
   onMove({ id, before, after }) {
     const nameOf = (one) => standing.find((head) => head.id === one)?.name, name = nameOf(id), now = standing.map((head) => head.name);

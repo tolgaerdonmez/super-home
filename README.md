@@ -23,7 +23,7 @@
 
 Details and more screenshots are in each mod README.
 
-- **`orchestrators/t3/mods/superagents/`** — a standalone `t3-forge` mod for T3 Code (thread grouping, customizable rows, expressive status figures, phone start page, guided Setup tab; no desktop sidebar button). Works **completely without a decision inbox**.
+- **`orchestrators/t3/mods/superagents/`** — a standalone `t3-forge` mod for T3 Code (thread grouping, ⌘1…9 jumps to superagents, customizable rows, expressive status figures, phone start page, guided Setup tab; no desktop sidebar button). Works **completely without a decision inbox**.
 - **`orchestrators/t3/mods/decisions/` + `tools/decisions/`** — optional decision inbox mod, CLI, and web screen.
 
 ## How to use super-home
