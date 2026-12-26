@@ -25,6 +25,7 @@ test("desktop has no Superagents sidebar button; thread list stays; onboarding p
   const box = t3.page.frameLocator("[data-mod-settings] iframe").frameLocator("iframe");
   await expect(box.locator("#settings-onboarding-prompt")).toBeVisible();
   await expect(box.locator("#settings-onboarding-prompt")).toHaveValue(/tolgaerdonmez\/super-home/);
+  await expect(box.locator("#settings-onboarding-prompt")).toHaveValue(/private workspace/);
   await expect(box.getByRole("button", { name: "Copy prompt" })).toBeVisible();
 });
 

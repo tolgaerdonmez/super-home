@@ -45,7 +45,7 @@ Install the mod with [`t3-forge`](https://github.com/tolgaerdonmez/t3-forge) (ru
 node cli/main.ts install https://github.com/tolgaerdonmez/super-home --folder orchestrators/t3/mods/decisions --json
 ```
 
-The mod needs a home folder with `agents/` (the same folder the [Superagents mod](../superagents/README.md) reads). For local development, add `/absolute/path/to/super-home/orchestrators/t3/mods` to `folders` in `~/.t3-forge/config.json`.
+The mod needs your workspace folder with `agents/` (the same folder the [Superagents mod](../superagents/README.md) reads, not the `super-home` template checkout). For local development, add `/absolute/path/to/super-home/orchestrators/t3/mods` to `folders` in `~/.t3-forge/config.json`.
 
 The install waits for the user's approval: a prompt with this mod's rights (`open-thread`, `open-link`, `writing-box`, `show-itself`) appears in the T3 Code sidebar, and the user presses **Install** there. If Superagents is also installed, this is a second sidebar Install prompt with its own rights.
 
@@ -55,18 +55,18 @@ Settings live in `~/.t3-forge/data/decisions/settings.json` (or `$T3_FORGE_HOME/
 
 ```json
 {
-  "home": "/absolute/path/to/your-super-home",
-  "toolDir": "/absolute/path/to/super-home/tools/decisions",
+  "home": "/absolute/path/to/your-workspace",
+  "toolDir": "/absolute/path/to/your-workspace/tools/decisions",
   "page": "http://127.0.0.1:4390",
   "start": true
 }
 ```
 
 - `home`: home folder containing `agents/`. The mod refuses to start if that folder is missing, so a copy without settings never reaches the real inboxes.
-- `toolDir`: folder with the decision page tooling (`screen/open.ts`). Defaults to `<home>/tools/decisions` when present, otherwise `super-home/tools/decisions`.
+- `toolDir`: folder with the decision page tooling (`screen/open.ts`). Defaults to `<home>/tools/decisions` when present, otherwise the template's `tools/decisions`. Point it at your workspace's own `<workspace>/tools/decisions`, not the template checkout.
 - `page`: URL of the decision page server. Default `http://127.0.0.1:4390`. Its port is passed to `screen/open.ts` as `DECISIONS_PORT`, so a custom port starts the page there too; one page port serves one home.
 - `start`: `true` (default) starts the decision page server through `screen/open.ts` when it is not already running, at most once every 30 seconds. Set `false` when you run the server yourself.
-- `bun` must be on the PATH of the process running the `t3-forge` hub: the mod starts the page with `bun` (`screen/open.ts`), and `tools/decisions` must be installed once in the home clone with `cd tools/decisions && bun install --frozen-lockfile`.
+- `bun` must be on the PATH of the process running the `t3-forge` hub: the mod starts the page with `bun` (`screen/open.ts`), and `tools/decisions` must be installed once in your workspace with `cd <workspace>/tools/decisions && bun install --frozen-lockfile`.
 
 The mod also keeps `show.json` (how long a new decision shows itself) and `look.json` (last focus-window look) in the same data folder.
 
@@ -74,7 +74,7 @@ Decision records live in `<home>/agents/<name>/decisions/<id>.json`; each file's
 
 ## The optional CLI and web page
 
-The `tools/decisions/` folder in super-home provides:
+Your workspace's `tools/decisions/` folder provides:
 
 - `bun tools/decisions/cli.ts` — the superagent CLI (`ask`, `answer`, `apply`, `withdraw`, `later`, `join`, …). In Claude Code workers it is available as `decisions` via the worker plugin.
 - `screen/` — the standalone web page (`bun tools/decisions/screen/open.ts`, default `http://127.0.0.1:4390`), meant for the Mac and the owner's phone over Tailscale. It has the same cards, notes, pictures and full keyboard support, in its own Turkish chrome.

@@ -26,12 +26,21 @@ Details and more screenshots are in each mod README.
 - **`orchestrators/t3/mods/superagents/`** — a standalone `t3-forge` mod for T3 Code (thread grouping, customizable rows, expressive status figures, phone start page, guided Setup tab; no desktop sidebar button). Works **completely without a decision inbox**.
 - **`orchestrators/t3/mods/decisions/` + `tools/decisions/`** — optional decision inbox mod, CLI, and web screen.
 
+## How to use super-home
+
+**`super-home` is a public template, not your personal workspace.** Keep it as an upstream source and work in your own private repository:
+
+1. **Create your own private workspace from the template** — a separate folder and git repository for your agents, backlogs, `USER.md`/`MEMORY.md`, `wiki/`, notes and project data, for example `~/my-home`. Cloning the template there and then pointing `origin` at your own private repo (e.g. a private GitHub repository) keeps shared history for updates.
+2. **Work only in your workspace.** Do not add your agents, notes or private data to a `super-home` checkout, and never push personal work to the template. If you keep a local copy of the template for reference, put it in its own clean directory (e.g. `~/.local/share/super-home`).
+3. **Take updates from super-home into your workspace.** Keep `super-home` as a `template` remote, fetch new commits, inspect the diff and merge or copy only the shared changes (`hooks/home.py`, `orchestrators/`, `AGENTS.md`, docs) while preserving your private files. See [UPGRADING.md](docs/UPGRADING.md). Installed mods (`superagents`, `decisions`) can also update separately through `t3-forge` **Settings → Mods**.
+
 ## Quick start (agent-first)
 
 Paste this prompt to your coding agent in T3 Code:
 
-> Set up Superagents for me using `https://github.com/tolgaerdonmez/super-home`.
+> Set up Superagents for me using `https://github.com/tolgaerdonmez/super-home` as the template.
 > Read `docs/for-agents.md` and `docs/ONBOARDING.md` in that repo first.
+> Create my own private workspace repo for it at a path like `~/my-home`, separate from the template checkout (don't work inside the super-home clone), and set it up so I can pull future super-home updates into my workspace.
 > Ask me the short setup questions in this chat before creating folders or changing T3 Code settings, then install and verify everything so the Superagents mod in T3 Code shows my first superagent.
 
 Or install just the `superagents` mod via [`t3-forge`](https://github.com/tolgaerdonmez/t3-forge):

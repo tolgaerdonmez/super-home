@@ -1,9 +1,9 @@
 # Onboarding Questions
 
-Ask these in normal T3 Code chat (no decision inbox required) before creating files or changing settings. Put the recommended choice first.
+`super-home` is the public template; the user's workspace is a separate private repository created from it. Ask these in normal T3 Code chat (no decision inbox required) before creating files or changing settings. Put the recommended choice first.
 
-1. **Home folder path**
-   - `(Recommended)` `~/super-home` (new local git repo, no remote yet)
+1. **Workspace folder path**
+   - `(Recommended)` `~/my-home` (new private workspace repo created from the template, separate from the clean `super-home` template checkout e.g. `~/.local/share/super-home`; optional private GitHub remote later)
    - Connect an existing folder (`<path>`)
    - Custom path
 2. **Initial superagents (roles)**
