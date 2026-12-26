@@ -1,7 +1,7 @@
 // The window in the middle: every open decision, one at a time. The cards are those of the panel (view.js); this chooses which one is seen,
-// brings the keys, and shows pictures large. Three looks to try; "look" keeps the reader's.
+// brings the keys, and shows pictures large. Three looks to try; "look" keeps the reader's. The filter bar narrows what is shown.
 import { answerByKeys, keysOf } from "./keys.js";
-import { icon, button, cardOf, el, enlarge, face, finishedOnes, inOrder, onChange, placeIn, put, reopened, say } from "./view.js";
+import { icon, button, cardOf, el, enlarge, face, finishedOnes, inOrder, onChange, placeIn, put, reopened, say, who } from "./view.js";
 
 const WORDS = {
   en: { title: "Decisions", all: "Show all", done: "All done", none: "Nothing is waiting for you.", sent: (n) => `${n} ${n === 1 ? "decision" : "decisions"} settled just now.`, close: "Close", list: "List", waiting: (n) => `${n} waiting`, choose: "Choose", send: "Send", move: "Previous, next", later: "Postpone", note: "Note", enlarge: "Large", day: "Choose a day", lookName: "Look", looks: { list: "List", single: "One decision", stage: "Large picture" }, noDate: "no date" },
@@ -9,19 +9,39 @@ const WORDS = {
 };
 face.roomy = true;
 const LOOKS = ["list", "single", "stage"];
-const t = () => WORDS[say().locale], $ = (selector) => document.querySelector(selector);
+const t = () => WORDS[say().locale], w = () => say(), $ = (selector) => document.querySelector(selector);
 const main = $("main"), picturesBox = $("#pictures");
+const agentsBox = $("#agents"), statusBox = $("#status"), whenBox = $("#when"), matchesBox = $("#matches");
+const searchInput = $("#search"), clearSearch = $("#clear-search"), clearFiltersButton = $("#clear-filters");
 
-let state = null, current = null, only = null, look = "list", kept = false, from = null, finishedBefore = new Set(), listOpen = false, lastDone = null;
+let state = null, current = null, look = "list", kept = false, from = null, finishedBefore = new Set(), listOpen = false, lastDone = null;
+let scope = "", status = "all", urgency = "all", query = "";
 const askers = {}, shown = new Map(); // id → which of a card's pictures is large, when no option says it
-const belongs = (d) => !only || (only.agent ? d.agent === only.agent : askers[d.id] === only.thread);
+const norm = (value) => String(value ?? "").replace(/[İIı]/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const isDone = (d) => finishedOnes().some((one) => one.id === d.id);
-/** What is urgent first. An answered one keeps its place, so nothing jumps. */
-function all() {
-  const cards = new Map([...state.decisions, ...finishedOnes()].map((d) => [d.id, d])), mine = [...cards.values()].filter(belongs);
-  return inOrder(mine, state);
+const matchesScope = (d, sc = scope) => !sc || (sc.startsWith("agent:") ? d.agent === sc.slice(6) : askers[d.id] === sc.slice(7));
+const matchesStatus = (d) => status === "all" || !isDone(d);
+const matchesWhen = (d) => urgency === "all" || (urgency === "urgent" ? d.urgent === true : urgency === "dated" ? !d.urgent && Boolean(d.due) : !d.urgent && !d.due);
+function searchable(d) {
+  return [d.question, d.why, d.agent, d.worker, who(d), state.asked?.[d.id]?.task,
+    ...(d.options ?? []).flatMap((o) => [o.label, o.detail]),
+    ...(d.review ?? []).flatMap((item) => [item.question, ...item.options.flatMap((o) => [o.label, o.detail])]),
+    ...(d.files ?? []), ...(d.thread ?? []).map((line) => line.text)].filter(Boolean).join(" ");
 }
+const matchesQuery = (d) => !query || norm(searchable(d)).includes(query);
+/** Every decision there is, in the order that keeps an answered one in its place. */
+function unfiltered() {
+  const cards = new Map([...state.decisions, ...finishedOnes()].map((d) => [d.id, d]));
+  return inOrder([...cards.values()], state);
+}
+/** What the filter bar and the status let through. */
+const all = () => unfiltered().filter((d) => matchesScope(d) && matchesStatus(d) && matchesWhen(d) && matchesQuery(d));
 const waiting = () => all().filter((d) => !isDone(d));
+const narrowed = () => scope !== "" || status !== "all" || urgency !== "all" || query !== "";
+function clearFilters() {
+  scope = ""; status = "all"; urgency = "all"; query = ""; searchInput.value = "";
+  draw(); main.focus({ preventScroll: true });
+}
 
 function go(id) { current = id; listOpen = false; draw(); main.focus({ preventScroll: true }); main.scrollTo(0, 0); }
 function step(by) {
@@ -50,7 +70,9 @@ function draw() {
   const d = cards.find((one) => one.id === current), card = d ? cardOf(d, state, placeIn(d, cards)) : null;
   document.body.dataset.look = look;
   document.body.classList.toggle("list-open", listOpen);
-  put(main, [card ?? end(cards.length)]);
+  const settled = unfiltered().filter((one) => matchesScope(one) && matchesWhen(one) && matchesQuery(one) && isDone(one)).length;
+  put(main, [card ?? (cards.length === 0 && narrowed() ? noMatches() : end(settled))]);
+  drawFilters(cards);
   drawSide(cards);
   drawPictures(card);
   drawFoot(card);
@@ -61,13 +83,71 @@ function end(done) {
   box.append(icon("check"), el("h1", "", t().done), el("p", "", done > 0 ? t().sent(done) : t().none), close);
   return box;
 }
+function noMatches() {
+  const box = el("div", "end empty");
+  box.append(icon("search"), el("h1", "", w().noMatches), el("p", "", w().noMatchesHint), button("primary small", w().clearFilters, clearFilters), button("ghost small", t().close, () => t3.close()));
+  return box;
+}
+
+/** The superagent tabs: All and each one present, with the counts under the other filters. */
+function agentEntries(words) {
+  const others = unfiltered().filter((d) => matchesStatus(d) && matchesWhen(d) && matchesQuery(d)), counts = new Map();
+  for (const d of others) counts.set(d.agent, (counts.get(d.agent) ?? 0) + 1);
+  const names = new Set([...unfiltered().map((d) => d.agent), ...(scope.startsWith("agent:") ? [scope.slice(6)] : [])]);
+  const entries = [["", words.all, others.length], ...[...names].sort().map((name) => [`agent:${name}`, name, counts.get(name) ?? 0])];
+  if (scope.startsWith("thread:")) entries.push([scope, words.thisThread, others.filter((d) => matchesScope(d, scope)).length]);
+  return entries;
+}
+function drawAgents(words) {
+  const entries = agentEntries(words), key = JSON.stringify(entries), focused = document.activeElement?.closest?.("#agents button")?.dataset.scope;
+  if (agentsBox.dataset.key !== key) {
+    agentsBox.dataset.key = key;
+    agentsBox.replaceChildren(...entries.map(([value, label, count]) => {
+      const one = button("", `${label} ${count}`, () => { scope = value; draw(); });
+      one.dataset.scope = value;
+      return one;
+    }));
+    if (focused !== undefined) agentsBox.querySelector(`[data-scope="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+  }
+  for (const one of agentsBox.children) one.setAttribute("aria-pressed", String(one.dataset.scope === scope));
+}
+function drawSegments(box, entries, value, onPick) {
+  const key = JSON.stringify(entries);
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.replaceChildren(...entries.map(([option, label]) => {
+      const one = button("", label, () => onPick(option));
+      one.dataset.value = option;
+      return one;
+    }));
+  }
+  for (const one of box.children) one.setAttribute("aria-pressed", String(one.dataset.value === value));
+}
+function drawFilters(cards) {
+  const words = w(), total = unfiltered().length;
+  $("#filters").setAttribute("aria-label", words.filters);
+  agentsBox.setAttribute("aria-label", words.agentScope);
+  statusBox.setAttribute("aria-label", words.status);
+  whenBox.setAttribute("aria-label", words.when);
+  searchInput.setAttribute("aria-label", words.search);
+  searchInput.placeholder = words.searchHint;
+  clearSearch.setAttribute("aria-label", words.clearSearch);
+  clearSearch.title = words.clearSearch;
+  if (clearSearch.dataset.locale !== words.locale) { clearSearch.dataset.locale = words.locale; clearSearch.replaceChildren(icon("x")); }
+  clearSearch.hidden = query === "";
+  clearFiltersButton.textContent = words.clearFilters;
+  clearFiltersButton.hidden = !narrowed();
+  matchesBox.textContent = total > 0 ? words.showing(cards.length, total) : "";
+  drawAgents(words);
+  drawSegments(statusBox, [["waiting", words.waiting], ["all", words.all]], status, (value) => { status = value; draw(); });
+  drawSegments(whenBox, [["all", words.all], ["urgent", words.urgent], ["dated", words.dated], ["undated", words.undated]], urgency, (value) => { urgency = value; draw(); });
+}
 
 function drawSide(cards) {
-  const done = cards.filter(isDone).length;
-  $("#count").replaceChildren(t().title, el("small", "", cards.length > 0 ? ` ${done} / ${cards.length}` : ""));
-  $("#progress i").style.width = `${cards.length > 0 ? (done / cards.length) * 100 : 100}%`;
-  for (const [name, value] of Object.entries({ "aria-label": t().title, "aria-valuenow": done, "aria-valuemax": cards.length })) $("#progress").setAttribute(name, value);
-  $("#part").replaceChildren(...(only ? [el("span", "", only.agent ?? say().thisThread), button("link", t().all, () => { only = null; draw(); })] : []));
+  const scoped = unfiltered().filter((d) => matchesScope(d)), done = scoped.filter(isDone).length, total = scoped.length;
+  $("#count").replaceChildren(t().title, el("small", "", total > 0 ? ` ${done} / ${total}` : ""));
+  $("#progress i").style.width = `${total > 0 ? (done / total) * 100 : 100}%`;
+  for (const [name, value] of Object.entries({ "aria-label": t().title, "aria-valuenow": done, "aria-valuemax": total })) $("#progress").setAttribute(name, value);
   put($("#list"), cards.map((d) => {
     const old = $(`#list [data-id="${CSS.escape(d.id)}"]`), key = JSON.stringify([d.question, d.urgent, d.due, isDone(d), say().locale]);
     const row = old?.dataset.key === key ? old : el("li");
@@ -141,11 +221,16 @@ answerByKeys({
   leave() { if (listOpen) { listOpen = false; draw(); } else void t3.close(); },
 });
 
+searchInput.addEventListener("input", () => { query = norm(searchInput.value); draw(); });
+clearSearch.addEventListener("click", () => { searchInput.value = ""; query = ""; draw(); searchInput.focus(); });
+clearFiltersButton.addEventListener("click", clearFilters);
+
 /** From the line above a writing box: that thread's part. From the sidebar: all. */
 function open() {
   if (from === null) return;
   const thread = from.thread?.threadId;
-  only = !thread ? null : state.leads?.[thread] ? { agent: state.leads[thread] } : { thread };
+  scope = !thread ? "" : state.leads?.[thread] ? `agent:${state.leads[thread]}` : `thread:${thread}`;
+  status = "all"; urgency = "all"; query = ""; searchInput.value = "";
   from = null;
   current = null;
 }

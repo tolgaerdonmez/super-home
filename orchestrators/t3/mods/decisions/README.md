@@ -1,6 +1,6 @@
 # Decisions (optional)
 
-An optional [`t3-forge`](https://github.com/tolgaerdonmez/t3-forge) mod for T3 Code (v1.10.1) that shows the questions only you can answer — the open decision cards in `<home>/agents/<name>/decisions/` — inside T3 Code: an inbox panel/page, a phone card deck, a focus window, cards in chat answers, and a line above the writing box.
+An optional [`t3-forge`](https://github.com/tolgaerdonmez/t3-forge) mod for T3 Code (v1.10.2) that shows the questions only you can answer — the open decision cards in `<home>/agents/<name>/decisions/` — inside T3 Code: an inbox panel/page, a phone card deck, a focus window, cards in chat answers, and a line above the writing box.
 
 The mod reads the same records as the [decision page and CLI](../../../../tools/decisions/README.md) and sends answers through that page's server, so both follow the same rules.
 
@@ -10,7 +10,7 @@ The mod reads the same records as the [decision page and CLI](../../../../tools/
 
 - **Inbox (`panel` / `page`).** One entry in T3 Code shows open decisions grouped by superagent. Select an option, press again to send; add a note under any option; ask the agent a question back; postpone; or undo before it is applied. On a phone the same page turns into a one-card-at-a-time deck with **Skip** and **Send the recommended**.
 - **Card in a chat answer (`card`).** A decision can be rendered inline in the assistant answer that refers to it, with the same options, notes and send rules, without leaving the chat.
-- **Focus window (`modal`).** Open it **in a window** for a full-screen list plus card, with `List`, `One decision` and `Large picture` looks and keyboard shortcuts (`1`–`9`, `Enter`, `E` postpone, `N` note, `Z` large, `↑`/`↓`, `Esc`).
+- **Focus window (`modal`).** Open it **in a window** for a full-screen list plus card, with `List`, `One decision` and `Large picture` looks and keyboard shortcuts (`1`–`9`, `Enter`, `E` postpone, `N` note, `Z` large, `↑`/`↓`, `Esc`). A filter bar above all three looks narrows by superagent (All, or each one with counts; opening from a thread starts with its scope), status (All, keeping just-settled ones as before, or Waiting only), priority/date (All, Urgent, Dated, Undated), and free text (question, agent/task, options, notes; Turkish letters match loosely). It shows `n of m`, keeps the current card while it matches, and offers **Clear filters** when nothing matches. Typing in the search never triggers the answer keys.
 - **Line above the composer (`line`).** Shows e.g. `4 decisions wait for you · Start`, naming an urgent question first. Press it to unfold this thread's list or start answering in T3 Code's own writing box.
 - **New-decision notice.** A new decision can unfold above the writing box briefly; the delay is chosen in the inbox settings (`0`, `10`, `15`, `30` or `60` seconds; `0` never).
 

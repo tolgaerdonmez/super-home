@@ -4,6 +4,9 @@ const en = {
   waitingHere: "No decisions waiting.", gone: "This decision is no longer waiting.", answered: (stage) => `You answered this decision: ${stage}.`,
   lost: "The decision page can't be reached, trying again.", broken: (n) => `${n} decision ${n === 1 ? "file" : "files"} couldn't be read. Ask the superagent.`,
   all: "All", thisThread: "This thread", tomorrow: "Tomorrow", monday: "Monday", nextMonth: "Next month", otherDay: "Another day", ok: "OK",
+  filters: "Filters", agentScope: "Superagent", status: "Status", when: "When", waiting: "Waiting", dated: "Dated", undated: "Undated",
+  search: "Search decisions", searchHint: "Question, superagent, options…", clearSearch: "Clear search", clearFilters: "Clear filters",
+  noMatches: "No decisions match these filters", noMatchesHint: "Try another filter or clear them.", showing: (n, m) => `${n} of ${m}`,
   stages: {
     soon: "will be passed on in a moment", told: "passed on", applied: "carried out", busy: "working right now, will get it when done",
     asking: "asked you something in the chat, will get this once you answer there", unreachable: "not passed on yet, will be tried again", nobody: "has no open thread, will see it when one opens",
@@ -39,6 +42,9 @@ const tr = {
   waitingHere: "Bekleyen karar yok.", gone: "Bu karar artık beklemiyor.", answered: (stage) => `Bu kararı cevapladın: ${stage}.`,
   lost: "Karar sayfasına ulaşılamıyor, yeniden deneniyor.", broken: (n) => `${n} karar dosyası okunamadı. Superagent'a sor.`,
   all: "Tümü", thisThread: "Bu sohbet", tomorrow: "Yarın", monday: "Pazartesi", nextMonth: "Gelecek ay", otherDay: "Başka gün", ok: "Tamam",
+  filters: "Filtreler", agentScope: "Superagent", status: "Durum", when: "Zaman", waiting: "Bekleyen", dated: "Tarihi olanlar", undated: "Tarihi olmayanlar",
+  search: "Kararlarda ara", searchHint: "Soru, superagent, seçenekler…", clearSearch: "Aramayı temizle", clearFilters: "Filtreleri temizle",
+  noMatches: "Bu filtrelerle eşleşen karar yok", noMatchesHint: "Başka bir filtre dene ya da filtreleri temizle.", showing: (n, m) => `${m} içinden ${n}`,
   stages: {
     soon: "birazdan iletilecek", told: "iletildi", applied: "gereği yapıldı", busy: "şu an çalışıyor, işi bitince iletilecek",
     asking: "sohbette sana bir soru sordu, onu cevaplayınca iletilecek", unreachable: "henüz iletilemedi, yeniden denenecek", nobody: "açık bir thread'i yok, açılınca görecek",
