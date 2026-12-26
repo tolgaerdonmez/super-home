@@ -525,7 +525,7 @@ def undecided(agent, thread):
             continue
         if ((card.get("asker") or {}).get("address") or {}).get("thread") != thread:
             continue
-        if card.get("applied") or card.get("withdrawn"):
+        if card.get("applied") or card.get("withdrawn") or card.get("dismissed"):
             continue
         if card.get("later") and card["later"]["until"] > datetime.now().strftime("%Y-%m-%d"):
             continue

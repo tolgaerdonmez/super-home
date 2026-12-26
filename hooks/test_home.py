@@ -18,6 +18,30 @@ T3 = "mcp__t3-code__"
 CHOSEN = "Chosen for the user"
 
 
+def copy_tree(source, dest):
+    """Only tracked and untracked-not-ignored files: live-local builds never enter the test repo."""
+    listed = subprocess.run(["git", "-C", str(source), "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+                            capture_output=True, text=True)
+    if listed.returncode != 0:
+        shutil.copytree(source, dest, symlinks=True,
+                        ignore=shutil.ignore_patterns(".git", "projects", "worktrees", "tmp", "scratch", "local.json", "decisions.test.ts"))
+        return
+    for name in listed.stdout.split("\0"):
+        if not name:
+            continue
+        parts = Path(name).parts
+        if parts[0] in (".git", "projects", "worktrees", "tmp", "scratch") or parts[-1] in ("local.json", "decisions.test.ts"):
+            continue
+        src, dst = source / name, dest / name
+        if not src.exists() and not src.is_symlink():
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_symlink():
+            dst.symlink_to(os.readlink(src))
+        else:
+            shutil.copy2(src, dst)
+
+
 class HomeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -26,8 +50,7 @@ class HomeTest(unittest.TestCase):
         cls.addClassCleanup(shutil.rmtree, cls.ready)
         self = cls()
         self.temp, self.home = cls.ready, cls.ready / "home"
-        shutil.copytree(SOURCE, self.home, symlinks=True,
-                        ignore=shutil.ignore_patterns(".git", "projects", "worktrees", "tmp", "scratch", "local.json", "decisions.test.ts"))
+        copy_tree(SOURCE, self.home)
         for inbox in self.home.glob("agents/*/decisions"):
             shutil.rmtree(inbox)  # the real inboxes
         (self.home / "agents/main/threads.json").write_text("{}\n")
@@ -272,6 +295,14 @@ class HomeTest(unittest.TestCase):
         (inbox / "round-corners.json").write_text(json.dumps({**card, "answer": {"option": "a"}}))
         self.assertIn("not carried out", settle().stderr)
         (inbox / "round-corners.json").write_text(json.dumps({**card, "answer": {}, "applied": {"result": "x"}}))
+        self.assertEqual(settle().returncode, 0)
+        (inbox / "round-corners.json").write_text(json.dumps({**card, "answer": {}, "dismissed": {"when": "2030-01-01T00:00:00Z"}}))
+        self.assertEqual(settle().returncode, 0)
+        (inbox / "round-corners.json").write_text(json.dumps({**card, "withdrawn": {"reason": "not needed", "when": "2030-01-01T00:00:00Z"}}))
+        self.assertEqual(settle().returncode, 0)
+        (inbox / "second.json").write_text(json.dumps({**card, "id": "second"}))
+        self.assertIn("second (the user has not answered)", settle().stderr)
+        (inbox / "second.json").write_text(json.dumps({**card, "id": "second", "dismissed": {"when": "2030-01-01T00:00:00Z"}}))
         self.assertEqual(settle().returncode, 0)
 
     def test_a_worker_without_a_result_can_be_settled(self):
