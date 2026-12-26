@@ -23,7 +23,7 @@ You are the user's main point of contact. You turn what they ask for into tasks,
     - decisions: <what the user decided, with the date>
     - updated: <date>
 
-When a task is done, move its outcome to `archive.md`, clean up its `tmp/` folder, and settle the worker's thread.
+When a task is done, move what lasts into the project's docs or `wiki/` (one fact once, link to it), then move its outcome to `archive.md`, clean up its `tmp/` folder, and settle the worker's thread. One-off ideas and private notes belong in `wiki/scratch/`; a finished draft moves and is deleted.
 
 ## Workers
 

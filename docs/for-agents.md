@@ -7,6 +7,7 @@ Your user wants to set up a `super-home` workspace and the standalone `superagen
 1. **Ask before creating folders or editing T3 Code settings.** Read [ONBOARDING.md](ONBOARDING.md) and ask the short setup questions in normal chat first (do not assume a decision inbox exists).
 2. **Never commit secrets or personal data** into public files.
 3. **Leave `t3-forge` approval to the user.** Follow `~/.t3-forge/t3-forge/docs/for-agents.md` for mod installation; never bypass the user's confirmation dialog in T3 Code.
+4. **Respect the knowledge split** (`AGENTS.md` → "What goes where"): project-specific docs stay in the project, cross-project knowledge goes in `wiki/` (start at `wiki/index.md`), and drafts/private notes go in `wiki/scratch/`. A finished draft moves and is deleted; a parked one starts with "Parked", date and reason. Never copy scratch content into public docs or the wiki without the user's say.
 
 ## Steps
 
@@ -17,6 +18,7 @@ Your user wants to set up a `super-home` workspace and the standalone `superagen
    - Write `.superhome.json` with `schemaVersion: 1` and `decisions: <true|false>`.
    - Create `agents/<name>/` for each requested superagent using `templates/agent/` (keep `agents/main/`); replace `<agent-name>` in `role.md` with the agent's name.
    - Run `python3 hooks/home.py setup` to initialize git hooks and local folders (`projects/`, `worktrees/`, `tmp/`).
+   - Keep the starter `wiki/index.md` and `wiki/scratch/` so durable cross-project knowledge and drafts have a place.
    - If the user opted into the optional decision inbox, run `cd tools/decisions && bun install --frozen-lockfile` and include `orchestrators/t3/mods/decisions/` during mod setup.
 4. **Configure the `superagents` mod:**
    Write `~/.t3-forge/data/superagents/settings.json` (respect `T3_FORGE_HOME` if set):

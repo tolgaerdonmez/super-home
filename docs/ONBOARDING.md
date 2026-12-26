@@ -24,3 +24,5 @@ Ask these in normal T3 Code chat (no decision inbox required) before creating fi
 7. **Language for agent docs/replies**
    - `(Recommended)` English (matches T3 Code UI)
    - User's preferred language
+
+Knowledge placement follows `AGENTS.md` ("What goes where"): project docs stay in the project, cross-project knowledge goes in `wiki/` (start at `wiki/index.md`), and drafts or private notes go in `wiki/scratch/`.

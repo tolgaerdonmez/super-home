@@ -52,7 +52,7 @@ When opened without a configured home folder, the **Setup** tab (**Customize… 
 - `tools/decisions/` — optional decision inbox CLI, web screen, and worker plugin
 - `tools/t3-plugins/` — mod test runner (`run`) and Playwright test suite (`test/`)
 - `docs/` — [for-agents.md](docs/for-agents.md), [ONBOARDING.md](docs/ONBOARDING.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [UPGRADING.md](docs/UPGRADING.md)
-- `wiki/index.md` — general knowledge that helps more than one project (`wiki/scratch/` for drafts and private notes)
+- `wiki/index.md` — start page for general knowledge that helps more than one project; `wiki/scratch/` holds drafts and private notes (`AGENTS.md` → "What goes where")
 
 ## License
 
