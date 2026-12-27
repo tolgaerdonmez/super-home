@@ -205,3 +205,11 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .large .spot textarea::placeholder { color: rgb(255 255 255 / .6); }
 .large .spot button { width: auto; padding: 0 16px; border-radius: 22px; font-size: 14px; font-weight: 500; }
 .large .spot .add { background: #fff; color: #111; }
+
+/* HTML visuals are interactive in T3 Code's own HtmlRenderFrame; the phone page offers caption and a scriptless static tab. */
+.html-notes { display: grid; gap: 8px; margin: 10px 0 4px; }
+.html-note { border: 1px solid var(--border, var(--input)); border-radius: var(--radius, 10px); background: var(--card, var(--background)); padding: 10px 12px; }
+.html-note .html-caption { margin: 0 0 6px; font-size: 14px; line-height: 20px; color: var(--foreground); }
+.html-note .html-links { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
+.html-note .html-links a { color: var(--primary, #2563eb); text-decoration: underline; text-underline-offset: 2px; min-height: 32px; display: inline-flex; align-items: center; }
+.html-option-caption { display: block; font-size: 12px; line-height: 16px; color: color-mix(in srgb, var(--foreground) 60%, transparent); }

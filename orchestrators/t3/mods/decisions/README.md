@@ -96,3 +96,9 @@ Neither mod requires the other.
 - [Architecture](../../../../docs/ARCHITECTURE.md) · [Upgrading](../../../../docs/UPGRADING.md) · [Onboarding](../../../../docs/ONBOARDING.md)
 
 MIT — see [LICENSE](../../../../LICENSE).
+
+## 2.0.0: HTML visuals in T3 Code's own page
+
+Decisions now has `"access": "full"` (`main.tsx`): `card`, `panel`, `page` and `modal` render inside T3 Code's page as native DOM so HTML visuals are rendered by T3 Code's own `HtmlRenderFrame` directly. `line` stays `line.html` (sandboxed). Cards, options, notes, Kapat/Dismiss and keyboard handling reuse `view.js`/`inbox.js`/`focus.js` (per-place instances with portals into `.html-slot` slots, no custom iframe/height/theme protocol).
+
+Needs page modules `HtmlRenderFrame` and `ExpandedImageDialog` — a normal `t3-forge update` page build picks them up through `extrasOf` and reloads T3's window once. Standalone phone page gets caption + scriptless static copy + Open-in-T3 link.

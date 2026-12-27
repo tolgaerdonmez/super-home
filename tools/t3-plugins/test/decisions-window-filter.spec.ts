@@ -3,6 +3,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { type Desk, expect, test as base, world } from "../.forge/tests/support/desk.ts";
+import { bodyRoot, drawnFrame, rootHtml } from "./place.ts";
 
 const HOME = path.resolve(import.meta.dirname, "../../.."), OWN = path.join(HOME, "orchestrators/t3/mods");
 const decision = (id: string, agent: string, more: object = {}) => ({
@@ -54,12 +55,12 @@ export const test = base.extend<{ home: Home }>({
   }, { auto: true }],
 });
 
-const openWindow = async (t3: import("../.forge/tests/support/desk.ts").T3Page) => {
+const openWindow = async (t3: any) => {
   await t3.openIn("decisions", "in a window");
   await t3.windowStands();
-  const inside = t3.frame("modal", "decisions");
+  const inside = drawnFrame(t3, "modal");
   await expect(inside.locator("main h3")).toBeVisible();
-  await expect.poll(() => inside.locator("body").evaluate(() => document.hasFocus())).toBe(true);
+  await expect.poll(() => bodyRoot(inside).evaluate(() => document.hasFocus())).toBe(true);
   return inside;
 };
 
@@ -149,7 +150,7 @@ test.describe("decisions window filters", () => {
       await when.getByRole("button", { name: "Urgent", exact: true }).click();
       await expect(list).toContainText(QUESTIONS.fire);
       await when.getByRole("button", { name: "All", exact: true }).click();
-      expect(await inside.locator("html").evaluate((html) => html.scrollWidth - html.clientWidth)).toBeLessThanOrEqual(0);
+      expect(await rootHtml(inside).evaluate((html) => html.scrollWidth - html.clientWidth)).toBeLessThanOrEqual(0);
     }
     expect(wrong).toEqual([]);
   });
@@ -240,12 +241,12 @@ test.describe("decisions window filters", () => {
     const unfolded = t3.frame("unfolded", "decisions");
     await expect(unfolded.locator(".rows button").first()).toBeVisible();
     await unfolded.getByRole("button", { name: "Open in the panel" }).click();
-    const panel = t3.frame("panel", "decisions");
+    const panel = drawnFrame(t3, "panel");
     await expect(panel.getByRole("button", { name: "Open in a window" })).toBeVisible();
     await panel.getByRole("button", { name: "Open in a window" }).click();
     await t3.windowStands();
-    const inside = t3.frame("modal", "decisions"), agents = inside.locator("#agents"), list = inside.locator("#list");
-    await expect.poll(() => inside.locator("body").evaluate(() => document.hasFocus())).toBe(true);
+    const inside = drawnFrame(t3, "modal"), agents = inside.locator("#agents"), list = inside.locator("#list");
+    await expect.poll(() => bodyRoot(inside).evaluate(() => document.hasFocus())).toBe(true);
     await expect(inside.locator("main h3")).toHaveText(QUESTIONS.fire);
     // main is the lead of alpha: its own three only, All and side-projects offer the rest.
     await expect(agents.getByRole("button", { name: "main 3", exact: true })).toHaveAttribute("aria-pressed", "true");

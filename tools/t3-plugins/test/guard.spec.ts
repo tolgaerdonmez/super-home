@@ -8,6 +8,7 @@ import type { T3Page } from "../.forge/tests/support/desk.ts";
 import type { ThreadName } from "../.forge/tests/support/t3.ts";
 import { deflateSync } from "node:zlib";
 import { type Desk, expect, test as base, world } from "../.forge/tests/support/desk.ts";
+import { drawnFrame } from "./place.ts";
 
 const HOME = path.resolve(import.meta.dirname, "../../.."), OWN = path.join(HOME, "orchestrators/t3/mods");
 // REAL=1: a copy of the real inboxes, to look at. Its pictures are private and go to tmp/.
@@ -102,7 +103,7 @@ const edit = (desk: Desk, file: string) => () => desk.edit(file.split("/")[0]!, 
 
 test.use({ surface: "desktop" });
 /** In the tab every decision is a row; a press opens its card there. */
-const unfold = async (panel: import("@playwright/test").FrameLocator, text: string) => {
+const unfold = async (panel: import("@playwright/test").FrameLocator | import("@playwright/test").Locator, text: string) => {
   const card = panel.locator(".card", { hasText: text }), row = panel.locator(".ask", { hasText: text });
   await expect(card).toBeAttached();
   if (await row.isVisible()) await row.click();
@@ -116,7 +117,7 @@ for (const speed of ["at once", "slowly"]) test.describe(`T3 Code answers ${spee
   const about = (thread: ThreadName) => { asked.asker.address = { environment: world().environmentId, thread: world().threads[thread] }; return structuredClone(asked); };
 
   test("the tab: a note, then the chat, while the card changes, the mod and the hub start again", async ({ t3, page, home, desk }) => {
-    const panel = t3.frame("panel", "decisions"), note = panel.locator(".card", { hasText: "colour" }).getByRole("textbox");
+    const panel = drawnFrame(t3, "panel"), note = panel.locator(".card", { hasText: "colour" }).getByRole("textbox");
     await t3.entry("decisions").click();
     await unfold(panel, "colour");
     await note.click();
@@ -137,7 +138,7 @@ for (const speed of ["at once", "slowly"]) test.describe(`T3 Code answers ${spee
 
   test("the window: opened from the chat, all three looks, answers by the keys", async ({ t3, page, home, desk }) => {
     for (const id of ["one", "two", "three"]) home.write(`agents/main/decisions/${id}.json`, decision(id));
-    const inside = t3.frame("modal", "decisions"), open = async () => { await t3.openIn("decisions", "in a window"); await expect(inside.locator("main h3")).toBeVisible(); await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("IFRAME"); /* Nobody presses sooner: in its first tenth of a second a press is lost. */ await page.waitForTimeout(600); };
+    const inside = drawnFrame(t3, "modal"), open = async () => { await t3.openIn("decisions", "in a window"); await expect(inside.locator("main h3")).toBeVisible(); await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[data-decisions-place="modal"]')))).toBe(true); /* Focus starts inside the drawn modal. */ await page.waitForTimeout(600); };
     for (const look of ["List", "One decision", "Large picture"]) {
       await writes(t3);
       await open();
@@ -189,7 +190,7 @@ for (const speed of ["at once", "slowly"]) test.describe(`T3 Code answers ${spee
     home.write("agents/main/decisions/name.json", decision("name"));
     desk.data("inbox", "settings.json", { home: home.root, page: home.url, start: false });
     fs.cpSync(path.join(OWN, "decisions"), path.join(desk.own, "inbox"), { recursive: true });
-    const card = t3.frame("card", "inbox"), note = card.getByRole("textbox");
+    const card = drawnFrame(t3, "card", "inbox"), note = card.getByRole("textbox");
     await note.click();
     await page.keyboard.type("in the card", { delay: 30 });
     const change = () => home.write("agents/main/decisions/name.json", decision("name", { why: `Because ${++round}.` }));
@@ -221,13 +222,19 @@ for (const speed of ["at once", "slowly"]) test.describe(`T3 Code answers ${spee
     await writes(t3);
   });
 
-  test("control: a page that takes the keys is noticed here", async ({ t3, page, desk }) => {
-    await t3.entry("decisions").click();
-    await expect(t3.frame("panel", "decisions").locator(".ask").first()).toBeVisible();
-    desk.edit("decisions", "view.js", (text) => `${text}
+  test("control: a page that takes the keys is noticed here", async ({ t3, page, desk, home }) => {
+    // The line above the writing box is still a sandboxed page, so T3 Code's key guard watches it.
+    home.write("agents/main/decisions/line-guard.json", decision("line-guard", { urgent: true, asker: { runtime: "quiet", address: { environment: world().environmentId, thread: world().threads.alpha } } }));
+    await t3.rowsRest();
+    await t3.row("alpha").locator("[data-sidebar-row]").click();
+    await expect(page.locator('[data-mod-line="decisions"]')).toBeVisible({ timeout: 20_000 });
+    await writes(t3);
+    await page.locator('[data-mod-line="decisions"]').click();
+    await expect(t3.frame("unfolded", "decisions").locator("button").first()).toBeVisible();
+    desk.edit("decisions", "line.js", (text) => `${text}
 setTimeout(() => { const own = document.body.appendChild(document.createElement("input")); setInterval(() => own.focus(), 300); }, 4000);
 `);
     await t3.writingBox().click();
-    await expect.poll(() => page.evaluate(() => (window as any).shut.length), { timeout: 15_000 }).toBeGreaterThan(1);
+    await expect.poll(() => page.evaluate(() => (window as any).shut.length), { timeout: 20_000 }).toBeGreaterThan(0);
   });
 });

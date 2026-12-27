@@ -4,9 +4,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { AxiError, runAxiCli } from "axi-sdk-js";
+import { HTML_VISUAL_HEIGHT, publishHtml, validHtmlHeight } from "./t3-html.ts";
 import { loadOrchestrators } from "../../orchestrators/orchestrator.ts";
 import { Courier, here, sameAddress } from "./deliver.ts";
-import { answerText, cardOf, type Decision, type Item, joinedTo, LIMITS, notesOf, type Option, owesReply, Refused, stateOf, STEP, Store, today, unheard } from "./store.ts";
+import { answerText, cardOf, type Decision, type HtmlVisual, type Item, joinedTo, LIMITS, notesOf, type Option, owesReply, Refused, stateOf, STEP, Store, today, unheard } from "./store.ts";
 import { markedFiles } from "./spots.ts";
 
 const store = new Store();
@@ -34,6 +35,9 @@ options:
   --image "id=path"              what that option looks like; the user picks it by its picture. Repeatable
   --image <path>                 a picture for the whole question. Repeatable
   --file <path>                  a document the user can open from the card, also on the phone. Repeatable
+  --html "[id=]path.html"          self-contained HTML diagram/chart (inline CSS/SVG/JS, T3 theme vars), rendered in T3 by T3's own HtmlRenderFrame.
+                                 Plain path: card-level (up to 4, repeatable). "id=path": for one option. Phone shows caption + static view; no CDNs, no vh.
+  --html-height <px>             initial height of --html visuals: 80..2000 (default 360); the frame then grows to fit its content
   --again <id> --changed "..."   asks an answered decision once more
   --agent <name>                 only outside a superagent's or worker's thread
 The answer comes to this thread as a message, with the user's notes under single options or on spots of a picture if they wrote any. Go on with what does not depend on it, then end your turn.
@@ -47,7 +51,7 @@ Read the card first (\`${RUN} show <card>\`). Only when its answer, whatever it 
 --why   one line, at most ${LIMITS.detail} characters: what you do after it. The user sees it
 You get an id of your own for \`apply\` and \`withdraw\`; both are yours alone and change nothing for the others.
 Open cards of everybody: ${RUN} list --open`,
-  revise: `usage: ${RUN} revise <id> [--task --question --why --option --recommend --step --open --due --urgent --image --file]\nOnly the given fields change. New --option values replace all options, new --image values all images, new --file values all files.`,
+  revise: `usage: ${RUN} revise <id> [--task --question --why --option --recommend --step --open --due --urgent --image --file --html --html-height --clear-html]\nOnly the given fields change. New --option values replace all options, new --image values all images, new --file values all files, new --html values all card/option HTML visuals. --clear-html removes all HTML visuals.`,
   list: `usage: ${RUN} list [--agent <name>] [--all | --open]\nYour own inbox, or that of --agent. Without --all: what is open, postponed, or answered and not carried out.\n--open: every card the user has in front of them, of all agents.`,
   show: `usage: ${RUN} show <id>`,
   answer: `usage: ${RUN} answer <id> [option] --words "<what the user wrote>" [--pick item=option] [--note "<option>=<their words>"]\n--pick is for a review: one per item the user changed; without it all stays as chosen.\n--note is what the user said about one option, chosen or not. In a review: "<item>=..." for the question, "<item>.<option>=..." for an option. Repeatable; with a note, --words may be missing.\nOnly for an answer the user gave in the chat. Never answer for them.`,
@@ -68,6 +72,7 @@ const FLAGS = {
   agent: { type: "string" }, task: { type: "string" }, question: { type: "string" }, why: { type: "string" },
   option: { type: "string", multiple: true }, recommend: { type: "string" }, open: { type: "boolean" }, step: { type: "boolean" },
   due: { type: "string" }, urgent: { type: "boolean" }, image: { type: "string", multiple: true }, file: { type: "string", multiple: true },
+  html: { type: "string", multiple: true }, "html-height": { type: "string" }, "clear-html": { type: "boolean" },
   review: { type: "string" }, mine: { type: "string" }, pick: { type: "string", multiple: true }, note: { type: "string", multiple: true }, again: { type: "string" }, changed: { type: "string" }, words: { type: "string" }, until: { type: "string" },
   from: { type: "string" }, result: { type: "string" }, reason: { type: "string" }, all: { type: "boolean" },
 } as const;
@@ -143,12 +148,28 @@ function located(file: string): string {
   return !path.isAbsolute(file) && process.cwd() !== store.home && fs.existsSync(from) ? from : file;
 }
 
-function review(file: string): Item[] {
+type HtmlSpec = string | { path: string; height?: number; title?: string; caption?: string };
+function makeVisual(raw: unknown, height: number, created: string[]): HtmlVisual {
+  const spec = (typeof raw === "string" ? { path: raw } : raw) as { path?: string; height?: number; title?: string; caption?: string } | null;
+  if (!spec || typeof spec !== "object" || typeof spec.path !== "string" || !spec.path.trim()) throw new Refused(`HTML visual must be a file path or { "path": "..." }`);
+  const { visual, file } = publishHtml(located(spec.path), { height: spec.height ?? height, ...(spec.title !== undefined ? { title: spec.title } : {}), ...(spec.caption !== undefined ? { caption: spec.caption } : {}) });
+  created.push(file);
+  return visual;
+}
+
+function review(file: string, height = HTML_VISUAL_HEIGHT.default, created: string[] = []): Item[] {
   try {
-    const items = JSON.parse(fs.readFileSync(located(file), "utf8")) as Item[];
+    const items = JSON.parse(fs.readFileSync(located(file), "utf8")) as (Item & { html?: HtmlSpec })[];
     if (!Array.isArray(items)) throw new Error("it is not a list");
-    return items.map((i) => ({ ...i, options: (i.options ?? []).map((o) => (o.image ? { ...o, image: located(o.image) } : o)) }));
-  } catch (error) { throw new Refused(`--review ${file} cannot be read: ${(error as Error).message}`, [HELP.ask!]); }
+    return items.map((i) => {
+      const { html, ...rest } = i;
+      return {
+        ...rest,
+        options: (i.options ?? []).map((o) => { const { html: oh, ...or } = o as Option & { html?: HtmlSpec }; return { ...or, ...(o.image ? { image: located(o.image) } : {}), ...(oh !== undefined ? { html: makeVisual(oh, height, created) } : {}) }; }),
+        ...(html !== undefined ? { html: makeVisual(html, height, created) } : {}),
+      } as Item;
+    });
+  } catch (error) { for (const f of created.splice(0)) fs.rmSync(f, { force: true }); throw error instanceof Refused ? new Refused(`--review ${file} cannot be read: ${error.message}`, [HELP.ask!]) : new Refused(`--review ${file} cannot be read: ${(error as Error).message}`, [HELP.ask!]); }
 }
 
 /** "place=text" pairs. */
@@ -189,6 +210,27 @@ function withImages(list: Option[], values: string[] = []): { options: Option[];
   return { options: list.map(({ image, ...o }) => (own.has(o.id) ? { ...o, image: own.get(o.id)! } : o)), images: rest.length ? rest : undefined };
 }
 
+/** "id=path.html" belongs to that option, a plain path to the whole card. Returns attachment files created (clean up if ask fails). */
+function withHtml(list: Option[], values: string[] = [], heightRaw?: string): { options: Option[]; html?: HtmlVisual[]; created: string[] } {
+  const height = heightRaw === undefined ? HTML_VISUAL_HEIGHT.default : Number(heightRaw);
+  if (!validHtmlHeight(height)) throw new Refused(`--html-height must be an integer from ${HTML_VISUAL_HEIGHT.min} to ${HTML_VISUAL_HEIGHT.max}`);
+  const own = new Map<string, string>(), rest: string[] = [];
+  for (const value of values) {
+    const at = value.indexOf("="), id = at > 0 ? value.slice(0, at) : "";
+    if (at > 0 && list.some((o) => o.id === id)) {
+      if (own.has(id)) throw new Refused(`--html names option '${id}' twice`);
+      own.set(id, value.slice(at + 1));
+    } else rest.push(value);
+  }
+  const created: string[] = [];
+  try {
+    const htmlFor = (pathArg: string) => { const { visual, file } = publishHtml(located(pathArg), { height }); created.push(file); return visual; };
+    const ownHtml = new Map([...own].map(([id, p]) => [id, htmlFor(p)]));
+    const cardHtml = rest.map(htmlFor);
+    return { options: list.map(({ html, ...o }) => (ownHtml.has(o.id) ? { ...o, html: ownHtml.get(o.id)! } : o)), html: cardHtml.length ? cardHtml : undefined, created };
+  } catch (error) { for (const f of created) fs.rmSync(f, { force: true }); throw error; }
+}
+const withoutHtml = (list: Option[]): Option[] => list.map(({ html, ...o }) => o);
 const askedBy = (d: Decision) => { const other = store.askedByOther(d); return other ? store.threadRole(other.address.thread).work ?? "a worker that is settled" : ""; };
 const row = (d: Decision, _?: number, all?: Decision[]) => ({
   id: d.id, agent: d.agent, worker: askedBy(d), state: d.joins && all && cardOf(d, all).id !== d.id ? `${stateOf(d)}, waits for ${d.joins.id}` : stateOf(d), question: d.question,
@@ -196,10 +238,14 @@ const row = (d: Decision, _?: number, all?: Decision[]) => ({
   recommended: d.recommended ?? "", answer: answerText(d),
 });
 const done = (d: Decision, help: string[] = []) => ({ ok: true, id: d.id, state: stateOf(d), ...(d.answer ? { answer: answerText(d) } : {}), help: [...help, ...(store.threadRole().workerOf ? [] : ['Save with `python3 hooks/home.py save "<what changed>"`'])] });
+function doneWithCleanup(created: string[], work: () => Decision) {
+  try { return done(work()); } catch (error) { for (const f of created) fs.rmSync(f, { force: true }); throw error; }
+}
 
 const commands: Record<string, (args: string[]) => object | Promise<object>> = {
   ask(args) {
-    const { v, p: [id] } = parse("ask", args, ["agent", "task", "question", "why", "option", "recommend", "open", "step", "due", "urgent", "image", "file", "review", "mine", "again", "changed"], [1, 1]);
+    const { v, p: [id] } = parse("ask", args, ["agent", "task", "question", "why", "option", "recommend", "open", "step", "due", "urgent", "image", "file", "html", "html-height", "review", "mine", "again", "changed"], [1, 1]);
+    if (v["html-height"] !== undefined && !v.html) throw new Refused("--html-height needs --html");
     const agent = agentFor(v.agent);
     if ([v.open, v.step, v.review, v.option?.length].filter(Boolean).length !== 1) throw new Refused("Give one of --option, --step, --open or --review", [HELP.ask!]);
     if (!v.option && v.recommend) throw new Refused("There are no options of yours to --recommend");
@@ -213,12 +259,23 @@ const commands: Record<string, (args: string[]) => object | Promise<object>> = {
           `Is it yours (scope, priority, several tasks, merge, publishing, money, messages to others, a step on this machine)? Then add --mine "<why>"`]);
     }
     if (Boolean(v.again) !== Boolean(v.changed?.trim())) throw new Refused("--again and --changed belong together");
-    const d = store.ask({
-      id, agent, task: v.task ?? workerTask() ?? "", question: v.question ?? "", why: v.why ?? "",
-      ...withImages(v.step ? STEP : options(v.option), v.image), recommended: v.recommend ?? null, ...(v.step ? { step: true as const } : {}),
-      ...(v.urgent ? { urgent: true as const } : {}), ...(v.due ? { due: v.due } : {}), ...(v.file ? { files: v.file.map(located) } : {}),
-      asked: today(), ...(v.review ? { review: review(v.review) } : {}), ...(v.mine ? { mine: v.mine.trim() } : {}), ...(asker ? { asker } : {}), ...(v.again ? { again: { id: v.again, changed: v.changed! } } : {}),
-    });
+    const height = v["html-height"] !== undefined ? Number(v["html-height"]) : HTML_VISUAL_HEIGHT.default;
+    if (!validHtmlHeight(height)) throw new Refused(`--html-height must be an integer from ${HTML_VISUAL_HEIGHT.min} to ${HTML_VISUAL_HEIGHT.max}`);
+    const created: string[] = [];
+    let d: Decision;
+    try {
+      const drawn = withHtml(v.step ? STEP : options(v.option), v.html ?? [], v["html-height"]);
+      created.push(...drawn.created);
+      const reviewHtmlCreated: string[] = [];
+      const reviewItems = v.review ? review(v.review, height, reviewHtmlCreated) : undefined;
+      created.push(...reviewHtmlCreated);
+      d = store.ask({
+        id, agent, task: v.task ?? workerTask() ?? "", question: v.question ?? "", why: v.why ?? "",
+        ...withImages(drawn.options, v.image), ...(drawn.html ? { html: drawn.html } : {}), recommended: v.recommend ?? null, ...(v.step ? { step: true as const } : {}),
+        ...(v.urgent ? { urgent: true as const } : {}), ...(v.due ? { due: v.due } : {}), ...(v.file ? { files: v.file.map(located) } : {}),
+        asked: today(), ...(reviewItems ? { review: reviewItems } : {}), ...(v.mine ? { mine: v.mine.trim() } : {}), ...(asker ? { asker } : {}), ...(v.again ? { again: { id: v.again, changed: v.changed! } } : {}),
+      });
+    } catch (error) { for (const f of created) fs.rmSync(f, { force: true }); throw error; }
     // Only named, never compared: whether it is the same thing is for the agent to say.
     const steps = d.step ? store.read().decisions.filter((x) => x.step && !x.machine && x.id !== d.id && stateOf(x) === "open" && !x.joins) : [];
     return done(d, [...(asker ? ["The answer comes to this thread as a message"] : []),
@@ -232,7 +289,9 @@ const commands: Record<string, (args: string[]) => object | Promise<object>> = {
       you_wait_for: { question: d.question, why: d.why, options: d.options.map((o) => `${o.id}: ${o.label}${o.detail ? ` (${o.detail})` : ""}`) } };
   },
   revise(args) {
-    const { v, p: [id] } = parse("revise", args, ["task", "question", "why", "option", "recommend", "open", "step", "due", "urgent", "image", "file"], [1, 1]);
+    const { v, p: [id] } = parse("revise", args, ["task", "question", "why", "option", "recommend", "open", "step", "due", "urgent", "image", "file", "html", "html-height", "clear-html"], [1, 1]);
+    if (v["clear-html"] && v.html) throw new Refused("Give either --html or --clear-html, not both");
+    if (v["html-height"] !== undefined && !v.html) throw new Refused("--html-height needs --html");
     mayChange(id);
     if ((v.open || v.step) && (v.option || v.recommend || (v.open && v.step))) throw new Refused("--open and --step replace the options; give them alone");
     if (v.task && !store.tasks(store.get(id).agent).has(v.task)) throw new Refused(`The backlog has no task '${v.task}'`);
@@ -243,6 +302,16 @@ const commands: Record<string, (args: string[]) => object | Promise<object>> = {
       ...(v.urgent ? { urgent: true as const } : {}), ...(v.file ? { files: v.file.map(located) } : {}),
     };
     if (v.image) Object.assign(fields, withImages(fields.options ?? store.get(id).options, v.image));
+    if (v["clear-html"]) {
+      fields.html = undefined;
+      fields.options = withoutHtml(fields.options ?? store.get(id).options);
+      const oldReview = fields.review ?? store.get(id).review;
+      if (oldReview) fields.review = oldReview.map(({ html, options: os, ...i }) => ({ ...i, options: withoutHtml(os) }));
+    } else if (v.html) {
+      const drawn = withHtml(fields.options ?? store.get(id).options, v.html, v["html-height"]);
+      Object.assign(fields, { options: drawn.options, html: drawn.html });
+      return doneWithCleanup(drawn.created, () => store.revise(id, fields));
+    }
     if (!Object.keys(fields).length) throw new Refused("Nothing to change", [HELP.revise!]);
     return done(store.revise(id, fields));
   },

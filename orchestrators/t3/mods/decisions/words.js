@@ -76,11 +76,16 @@ const tr = {
   errors: [["Not saved: the decision page", "Kaydedilemedi: karar sayfasına ulaşılamıyor."]],
 };
 /** T3 Code's language; an older host doesn't say it. */
-export const say = () => (/^tr\b/.test(t3.language ?? "") ? tr : en);
+let languageSource = () => globalThis.t3?.language ?? globalThis.navigator?.language;
+export const setLanguageSource = (fn) => { languageSource = fn; };
+export const wordsIn = (lang) => (/^tr\b/.test(lang ?? "") ? tr : en);
+export const say = () => wordsIn(languageSource());
 /** An error in the reader's words, as far as it is known. */
-export function problemText({ name, message }) {
+export function problemTextIn({ name, message = "" } = {}, lang) {
+  const t = wordsIn(lang ?? languageSource());
   // A press the hub didn't take in time is never carried out later.
-  if (name === "NotSentError") return say().notTaken;
-  const [, now, start] = say().errors.map(([from, to]) => [from, to, message.startsWith(from)]).find(([, , fits]) => fits) ?? [];
+  if (name === "NotSentError") return t.notTaken;
+  const [, now, start] = t.errors.map(([from, to]) => [from, to, message.startsWith(from)]).find(([, , fits]) => fits) ?? [];
   return !start ? message : now.endsWith(" ") ? now + message.slice(message.indexOf(": ") + 2) : now;
 }
+export const problemText = (e) => problemTextIn(e);

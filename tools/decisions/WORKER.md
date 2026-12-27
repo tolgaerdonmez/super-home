@@ -25,3 +25,5 @@ The user has an inbox for decisions, a page they often read on the phone. You re
 - Scope, priorities, merging, publishing, money and messages to others: ask your superagent. Tell it when an answer changes the scope of your task.
 
 A question that stands only in a report or in your last message gets lost.
+
+HTML visuals: ask with `--html <file.html>` (or `--html <optionId>=<file.html>` for option diagrams, `--html-height <px>`). Self-contained HTML only (inline CSS/SVG, no CDNs, no `vh` sizes, T3 theme variables `--background`/`--foreground`/`--card`/`--border`/`--muted-foreground`/`--primary`, descriptive `<title>`). T3's own `HtmlRenderFrame` renders it inside T3.

@@ -2,9 +2,9 @@
 // The check in test/mods.spec.ts compares these lists with what an inbox can hold.
 const text = ["id", "question", "why", "agent", "worker", "wording", "progress", "changed", "due", "recommended"];
 export const KNOWN = {
-  card: [...text, "step", "talk", "urgent", "options", "review", "images", "files", "thread"],
-  option: ["id", "label", "detail", "image"],
-  item: ["id", "question", "options", "recommended"],
+  card: ["html", ...text, "step", "talk", "urgent", "options", "review", "images", "files", "thread"],
+  option: ["id", "label", "detail", "image", "html"],
+  item: ["id", "question", "options", "recommended", "html"],
   line: ["from", "text", "when"],
 };
 const holds = (value) => value !== null && value !== undefined && value !== false && value !== 0 && value !== "" && !(Array.isArray(value) && value.length === 0);

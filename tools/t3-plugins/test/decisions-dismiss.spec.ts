@@ -2,7 +2,8 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import type { FrameLocator } from "@playwright/test";
+import type { FrameLocator, Locator } from "@playwright/test";
+import { drawnFrame } from "./place.ts";
 import { expect, test as base, world } from "../.forge/tests/support/desk.ts";
 
 const HOME = path.resolve(import.meta.dirname, "../../.."), OWN = path.join(HOME, "orchestrators/t3/mods");
@@ -44,7 +45,7 @@ export const test = base.extend<{ home: Home }>({
   }, { auto: true }],
 });
 
-const unfold = async (panel: FrameLocator, text: string) => {
+const unfold = async (panel: FrameLocator | Locator, text: string) => {
   const card = panel.locator(".card", { hasText: text }), row = panel.locator(".ask", { hasText: text });
   await expect(card).toBeAttached();
   if (await row.isVisible()) await row.click();
@@ -58,7 +59,7 @@ test.describe("dismissing a decision from the mod", () => {
     page.on("pageerror", (error) => wrong.push(error.message));
     await expect(t3.entry("decisions")).toContainText("2");
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions"), card = await unfold(panel, "Question colour?");
+    const panel = drawnFrame(t3, "panel"), card = await unfold(panel, "Question colour?");
     await card.getByRole("button", { name: "Dismiss", exact: true }).click();
     const confirm = card.locator(".close-confirm");
     await expect(confirm).toBeVisible();
@@ -85,7 +86,7 @@ test.describe("dismissing a decision from the mod", () => {
   test("focus window: dismissing the current card advances to the next and keeps filters and counts coherent", async ({ t3, home }) => {
     await t3.openIn("decisions", "in a window");
     await t3.windowStands();
-    const inside = t3.frame("modal", "decisions"), list = inside.locator("#list");
+    const inside = drawnFrame(t3, "modal"), list = inside.locator("#list");
     await expect(inside.locator("main h3")).toHaveText("Question fire?");
     await expect(inside.locator("#matches")).toHaveText("2 of 2");
     await expect(list.locator("li")).toHaveCount(2);

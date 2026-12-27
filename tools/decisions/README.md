@@ -108,3 +108,9 @@ One file per decision in `agents/<agent>/decisions/<id>.json`, committed like ev
 A dismissed record keeps everything it held for audit (`dismissed: { when, why? }`), but `stateOf` treats it as terminal: `unheard`, delivery, `list`, the page state and its counts ignore it. A backlog task whose status is "waiting for user" and that had a dismissed decision is not reported as missing a decision by `problems()` / `check`, so no agent is stopped to ask again. (Worker settlement in `hooks/home.py` still needs the same `dismissed` check in `undecided`.)
 
 The idea comes from the cards in [Infinitary](https://github.com/infinitary-labs/infinitary-apps); no code was copied.
+
+## HTML visuals (2.0.0)
+
+`ask` and `revise` take `--html <file.html>` (card-level, up to 4) and `--html <optionId>=<file.html>` (per option); `revise --clear-html` clears them and `--html-height <px>` (80–4000, default 280) sets initial height. Review items can carry `html` too. The CLI injects T3 Code's own HTML render bootstrap (`html-render-assets.ts`, MIT — see `NOTICE.md`; publish/height-unit checks adapted in `t3-html.ts`) and writes `decision-<uuid>-html.html` into T3's attachments folder (`DECISIONS_T3_ATTACHMENTS_DIR` overrides discovery). Records store only `{ attachmentId, title, height, caption }`.
+
+The T3 mod is `access: "full"` (`2.0.0`) and renders visuals with T3 Code's own `HtmlRenderFrame` (its own signed asset route, sandbox CSP, theme bridge, height fitting and full-screen dialog). Native options, notes, send/postpone/Kapat and keyboard shortcuts stay DOM. The standalone phone page never runs a second renderer: it serves a CSP-locked scriptless static tab at `/html-file/<id>/<index>` plus caption and an Open-in-T3 link.

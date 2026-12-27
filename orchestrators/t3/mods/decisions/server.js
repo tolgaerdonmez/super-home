@@ -123,6 +123,11 @@ export default ({ dataDir, send, status, watch }) => {
   return {
     show({ seconds: next }) { if (!SECONDS.includes(next)) throw new Error("There is no such time."); fs.writeFileSync(secondsFile, JSON.stringify(next)); seconds = next; sendShow(); tell(); },
     look({ look }) { if (!["list", "single", "stage"].includes(look)) throw new Error("There is no such look."); fs.writeFileSync(lookFile, JSON.stringify(look)); send("look", look); },
+    /** Snapshot for a full-access place that polls the server part rather than holding iframe topics. */
+    async current() {
+      if (!last) await refresh();
+      return { state: last ? JSON.parse(last) : { decisions: [], answered: {}, broken: 0, lost: true, leads: {}, askers: {} }, look: readJson(lookFile) ?? "list", show: { seconds, choices: SECONDS } };
+    },
     answer: ({ id, wording, option, words, picks, notes }) => write("/api/answer", { id, wording, option, words, ...(picks ? { picks } : {}), ...(notes ? { notes } : {}) }),
     ask: ({ id, wording, text }) => write("/api/ask", { id, wording, text }),
     later: ({ id, wording, until }) => write("/api/later", { id, wording, until }),

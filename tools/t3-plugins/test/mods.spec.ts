@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { deflateSync } from "node:zlib";
 import { type Desk, expect, test as base, world } from "../.forge/tests/support/desk.ts";
-import { allowedLooks, walk } from "../.forge/cli/design-walk.ts";
+import { allowedLooks } from "../.forge/cli/design-walk.ts";
+import { bodyRoot, drawnFrame, rootHtml, themeVariables, walkScoped } from "./place.ts";
 
 const HOME = path.resolve(import.meta.dirname, "../../.."), OWN = path.join(HOME, "orchestrators/t3/mods");
 // REAL=1: a copy of the real inboxes, to look at. Its pictures are private and go to tmp/.
@@ -53,6 +54,8 @@ export const test = base.extend<{ home: Home }>({
       home.write("agents/beta-team/decisions/words.json", decision("words", { agent: "beta-team", options: [], recommended: null }));
       home.write("agents/main/decisions/past.json", decision("past", { answer: { option: "yes", words: "", via: "chat", when: "2030-01-01T00:00:00Z" }, applied: { result: "x", when: "2030-01-01T00:00:00Z" } }));
     }
+    const htmlAttDir = path.join(world().t3Home, "attachments"); fs.mkdirSync(htmlAttDir, { recursive: true });
+    fs.writeFileSync(path.join(htmlAttDir, `${HTML_ATT_ID}.html`), `<!doctype html><html><head><title>Retry diagram</title></head><body><div style="border:1px solid #d4d4d8;padding:8px">Diagram box</div></body></html>`);
     await home.start();
     for (const id of ["decisions", "superagents"]) { desk.data(id, "settings.json", { home: home.root, page: home.url, start: false }); fs.cpSync(path.join(OWN, id), path.join(desk.own, id), { recursive: true }); }
     await use(home);
@@ -62,7 +65,7 @@ export const test = base.extend<{ home: Home }>({
 });
 
 /** In the tab every decision is a row; a press opens its card there. */
-const unfold = async (panel: import("@playwright/test").FrameLocator, text: string) => {
+const unfold = async (panel: import("@playwright/test").FrameLocator | import("@playwright/test").Locator, text: string) => {
   const card = panel.locator(".card", { hasText: text }), row = panel.locator(".ask", { hasText: text });
   await expect(card).toBeAttached();
   if (await row.isVisible()) await row.click();
@@ -76,7 +79,7 @@ test.describe("on a copy of the real inboxes", () => {
     test.use({ colorScheme: scheme });
     test("looks", async ({ t3, page }) => {
       await t3.entry("decisions").click();
-      await expect(t3.frame("panel", "decisions").locator(".ask").first()).toBeVisible();
+      await expect(drawnFrame(t3, "panel").locator(".ask").first()).toBeVisible();
       await expect(page.locator("li[data-mod-row]")).toHaveCount(7);
       await t3.rowsRest();
       await page.screenshot({ path: path.join(LOOK, `both-${scheme}.png`) });
@@ -87,7 +90,7 @@ test.describe("on a copy of the real inboxes", () => {
 test.describe("decisions", () => {
   test.skip(REAL, "changes the records");
   test("nothing is sent by the first press, the second sends, and it can be taken back", async ({ t3, home }) => {
-    const panel = t3.frame("panel", "decisions");
+    const panel = drawnFrame(t3, "panel");
     await expect(t3.entry("decisions")).toContainText("2");
     await t3.entry("decisions").click();
     const card = await unfold(panel, "Question colour?");
@@ -107,7 +110,7 @@ test.describe("decisions", () => {
   });
   test("words alone, a question back, and later", async ({ t3, home }) => {
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions"), words = panel.locator(".card", { hasText: "Question words?" }), colour = panel.locator(".card", { hasText: "Question colour?" });
+    const panel = drawnFrame(t3, "panel"), words = panel.locator(".card", { hasText: "Question words?" }), colour = panel.locator(".card", { hasText: "Question colour?" });
     await unfold(panel, "Question words?");
     await words.getByRole("textbox").fill("What for?");
     await words.getByRole("button", { name: "Ask", exact: true }).click();
@@ -124,7 +127,7 @@ test.describe("decisions", () => {
   });
   test("a question that changed meanwhile isn't answered, and what is typed stays", async ({ t3, home }) => {
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions");
+    const panel = drawnFrame(t3, "panel");
     await (await unfold(panel, "Question colour?")).getByRole("textbox").fill("half a thought");
     home.write("agents/main/decisions/colour.json", decision("colour", { question: "Red or blue?" }));
     const card = panel.locator(".card", { hasText: "Red or blue?" });
@@ -137,7 +140,7 @@ test.describe("decisions", () => {
   });
   test("without the decision page it says so, keeps the cards, and saves nothing", async ({ t3, home }) => {
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions"), card = await unfold(panel, "Question colour?");
+    const panel = drawnFrame(t3, "panel"), card = await unfold(panel, "Question colour?");
     await home.stop();
     await card.getByRole("button", { name: /^No/ }).click();
     await card.getByRole("button", { name: /^No/ }).click();
@@ -151,7 +154,7 @@ test.describe("notes under every option", () => {
   const REVIEW = { options: [], recommended: null, review: [{ id: "head", question: "Where does the title stand?", recommended: "middle", options: [{ id: "middle", label: "In the middle" }, { id: "left", label: "At the left", detail: "Like now" }] }, { id: "size", question: "How large is the text?", recommended: "same", options: [{ id: "same", label: "As now" }, { id: "large", label: "One step larger" }] }] };
   test("on a card with options: also under one that isn't chosen, kept while folded and closed, sent, and back with undo", async ({ t3, home, page }) => {
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions"), card = await unfold(panel, "Question colour?"), under = (label: string) => card.locator(".noted", { hasText: label });
+    const panel = drawnFrame(t3, "panel"), card = await unfold(panel, "Question colour?"), under = (label: string) => card.locator(".noted", { hasText: label });
     // Closed, there is no more than the word under each.
     await expect(card.getByRole("textbox")).toHaveCount(1);
     await under("No").getByRole("button", { name: "Add a note: No" }).click();
@@ -183,7 +186,7 @@ test.describe("notes under every option", () => {
   test("on a review: under a question and under a choice", async ({ t3, home, page }) => {
     home.write("agents/main/decisions/look.json", decision("look", REVIEW));
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions"), card = await unfold(panel, "Question look?");
+    const panel = drawnFrame(t3, "panel"), card = await unfold(panel, "Question look?");
     await card.getByRole("button", { name: "Add a note: Where does the title stand? At the left" }).click();
     await page.keyboard.type("with a line");
     await card.getByRole("button", { name: "Add a note: How large is the text?", exact: true }).click();
@@ -197,13 +200,13 @@ test.describe("notes under every option", () => {
   test("the ready answers of a step are named in T3 Code's language, their notes, too", async ({ t3, home }) => {
     home.write("agents/main/decisions/step.json", decision("step", { ...KINDS.step.card }));
     await t3.entry("decisions").click();
-    const card = await unfold(t3.frame("panel", "decisions"), "Question step?");
+    const card = await unfold(drawnFrame(t3, "panel"), "Question step?");
     await expect(card.getByRole("button", { name: "Add a note: Done" })).toBeVisible();
     await expect(card.getByRole("button", { name: "Add a note: Won't do it" })).toBeVisible();
   });
   test("a note whose option is gone moves to the words for the whole card", async ({ t3, home, page }) => {
     await t3.entry("decisions").click();
-    const card = await unfold(t3.frame("panel", "decisions"), "Question colour?");
+    const card = await unfold(drawnFrame(t3, "panel"), "Question colour?");
     await card.getByRole("button", { name: "Add a note: No" }).click();
     await page.keyboard.type("too dark");
     home.write("agents/main/decisions/colour.json", decision("colour", { due: "2030-01-05", options: [{ id: "yes", label: "Yes" }, { id: "maybe", label: "Maybe" }] }));
@@ -227,7 +230,7 @@ test.describe("notes under every option", () => {
     home.write("agents/main/decisions/again.json", decision("again", { due: "2029-01-01", ...asker }));
     await t3.openIn("decisions", "in a window");
     await t3.windowStands();
-    const inside = t3.frame("modal", "decisions");
+    const inside = drawnFrame(t3, "modal");
     await expect(inside.locator("main h3")).toHaveText("Question again?");
     await inside.getByRole("button", { name: "Add a note: Yes" }).click();
     await page.keyboard.type("2 of them");
@@ -242,14 +245,14 @@ test.describe("notes under every option", () => {
   test("decisions of one work stand together in the order they were asked, and say so", async ({ t3, home }) => {
     for (const [id, task, at] of [["zebra", "shop", "2030-01-01T10:00:00Z"], ["apple", "shop", "2030-01-01T10:05:00Z"], ["melon", "garden", "2030-01-01T10:02:00Z"]] as const) home.write(`agents/main/decisions/${id}.json`, decision(id, { task, at, due: "2030-01-02" }));
     await t3.entry("decisions").click();
-    const rows = t3.frame("panel", "decisions").locator(".ask:visible");
+    const rows = drawnFrame(t3, "panel").locator(".ask:visible");
     await expect(rows).toHaveCount(5);
     for (const [i, [id, place]] of ([["zebra", "1/2"], ["apple", "2/2"], ["melon", ""]] as const).entries()) { await expect(rows.nth(i)).toContainText(`Question ${id}?`); if (place) await expect(rows.nth(i)).toContainText(place); else await expect(rows.nth(i)).not.toContainText("/"); }
   });
   test("an older decision page gets no note it would drop", async ({ t3, desk }) => {
     desk.edit("decisions", "server.js", (code) => code.replace("take({ decisions, answered, broken, notes, asked, left,", "take({ decisions, answered, broken, notes: _, asked, left: _left,").replace("goesAt(left)", "goesAt(undefined)").replace("broken, notes, asked, goes", "broken, asked, goes"));
     await t3.entry("decisions").click();
-    const card = await unfold(t3.frame("panel", "decisions"), "Question colour?");
+    const card = await unfold(drawnFrame(t3, "panel"), "Question colour?");
     await expect(card.getByRole("button", { name: /note/i })).toHaveCount(0);
   });
   for (const scheme of ["dark", "light"] as const) test.describe(scheme, () => {
@@ -260,7 +263,7 @@ test.describe("notes under every option", () => {
       home.write("agents/main/decisions/look.json", decision("look", { ...REVIEW, question: "I chose these for the new page" }));
       await t3.rowsRest(); await t3.row("alpha").click(); await expect.poll(() => t3.isOpen("alpha")).toBe(true);
       await t3.entry("decisions").click();
-      const panel = t3.frame("panel", "decisions"), over = (html: Element) => html.scrollWidth - html.clientWidth;
+      const panel = drawnFrame(t3, "panel"), over = (html: Element) => html.scrollWidth - html.clientWidth;
       await unfold(panel, "Which colour");
       await panel.getByRole("button", { name: "Add a note: Green" }).click();
       await page.keyboard.type("only if it is a dark one");
@@ -270,7 +273,7 @@ test.describe("notes under every option", () => {
       await panel.getByRole("button", { name: "Add a note: Where does the title stand? At the left" }).click();
       await page.keyboard.type("with a line below");
       await page.waitForTimeout(300);
-      expect(await panel.locator("html").evaluate(over)).toBeLessThanOrEqual(0);
+      expect(await rootHtml(panel).evaluate(over)).toBeLessThanOrEqual(0);
       await page.screenshot({ path: to("review") });
       await t3.entry("decisions").click();
       await page.locator('[data-mod-action="decisions"]').click();
@@ -289,7 +292,7 @@ test.describe("the list in the tab", () => {
     many(home, 20);
     home.write("agents/main/decisions/fire.json", decision("fire", { urgent: true, question: "A question ".repeat(40) }));
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions"), rows = panel.locator(".ask:visible"), row = (id: string) => panel.locator(".ask", { hasText: `Question ${id}?` });
+    const panel = drawnFrame(t3, "panel"), rows = panel.locator(".ask:visible"), row = (id: string) => panel.locator(".ask", { hasText: `Question ${id}?` });
     await expect(rows).toHaveCount(23);
     await expect(open(panel)).toHaveCount(0);
     await expect(rows.first()).toContainText("Urgent");
@@ -306,7 +309,7 @@ test.describe("the list in the tab", () => {
     await row("n06").click();
     await expect(open(panel)).toHaveCount(1);
     await expect(open(panel)).toContainText("Question n06?");
-    const after = (await open(panel).boundingBox())!, frame = (await page.locator("[data-mod-panel] iframe").first().boundingBox())!;
+    const after = (await open(panel).boundingBox())!, frame = (await rootHtml(panel).boundingBox())!;
     expect(after.y).toBeLessThanOrEqual(before + 8);
     expect(after.y).toBeGreaterThanOrEqual(frame.y - 1);
     expect(after.y + after.height).toBeLessThanOrEqual(frame.y + frame.height + 1);
@@ -325,7 +328,7 @@ test.describe("the list in the tab", () => {
   test("an answer opens the next one, a second Enter answers nothing, and undo brings it back", async ({ t3, home, page }) => {
     many(home, 4);
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions");
+    const panel = drawnFrame(t3, "panel");
     const card = await unfold(panel, "Question n02?");
     await card.getByRole("textbox").fill("so");
     await page.keyboard.press("Meta+Enter");
@@ -348,7 +351,7 @@ test.describe("the list in the tab", () => {
   test("what is begun stays when it is folded and when the tab is closed, and the row says so", async ({ t3, home }) => {
     many(home, 3);
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions"), row = panel.locator(".ask", { hasText: "Question n01?" });
+    const panel = drawnFrame(t3, "panel"), row = panel.locator(".ask", { hasText: "Question n01?" });
     await (await unfold(panel, "Question n01?")).getByRole("textbox").fill("half a thought");
     await unfold(panel, "Question n02?");
     await expect(row).toContainText("Not sent yet");
@@ -364,7 +367,7 @@ test.describe("the list in the tab", () => {
     for (const [agent, id] of [["beta-team", "words"]] as const) fs.rmSync(path.join(home.root, `agents/${agent}/decisions/${id}.json`));
     await expect(t3.entry("decisions")).toContainText("1");
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions");
+    const panel = drawnFrame(t3, "panel");
     await expect(open(panel)).toContainText("Question colour?");
     home.write("agents/main/decisions/fire.json", decision("fire", { urgent: true }));
     await expect(panel.locator(".ask:visible")).toContainText("Question fire?");
@@ -378,9 +381,9 @@ test.describe("the list in the tab", () => {
     test(`where one decision ends is seen, ${name}, ${scheme}`, async ({ t3, home, page }) => {
       many(home, 4);
       await t3.entry("decisions").click();
-      const panel = t3.frame("panel", "decisions");
+      const panel = drawnFrame(t3, "panel");
       const card = await unfold(panel, "Question n02?");
-      await panel.locator("html").evaluate((html, values) => { for (const [key, value] of Object.entries(values)) (html as HTMLElement).style.setProperty(key, value); }, theme[scheme] ?? {});
+      await rootHtml(panel).evaluate((html, values) => { for (const [key, value] of Object.entries(values)) (html as HTMLElement).style.setProperty(key, value); }, theme[scheme] ?? {});
       await page.mouse.move(400, 40);
       await page.waitForTimeout(400);
       // What is really painted: each edge between two decisions against what lies between them.
@@ -390,7 +393,7 @@ test.describe("the list in the tab", () => {
         const ground = getComputedStyle(document.documentElement).backgroundColor, against = (value: number) => { const between = paint(ground); return Math.max(value, between) / Math.min(value, between); };
         return { edge: against(paint(ground, style.backgroundColor, style.borderTopColor)), surface: against(paint(ground, style.backgroundColor)) };
       });
-      const numbers = { row: await edge(panel.locator(".inbox > li", { hasText: "n03" })), card: await edge(panel.locator(".inbox > li", { has: card })) };
+      const numbers = { row: await edge(panel.locator(".inbox > li", { hasText: "n03" })), card: await edge(panel.locator(".inbox > li", { hasText: "Question n02?" })) };
       console.log(`contrast ${name} ${scheme}`, JSON.stringify(numbers, (_, value) => (typeof value === "number" ? Number(value.toFixed(2)) : value)));
       for (const { edge } of Object.values(numbers)) expect(edge).toBeGreaterThan(1.4);
       await page.screenshot({ path: `tmp/t3-plugins-panels/rows/edges-${name.replaceAll(" ", "-").toLowerCase()}-${scheme}.png` });
@@ -402,7 +405,7 @@ test.describe("the list in the tab", () => {
       const about = ["Which name does the mod get in the shop?", "The invoice of the hoster went up by a third. Move to the smaller machine, stay, or ask them for the old price first?", "Is the printed text right?", "Read the letter to the landlord", "Two of the five pictures are blurred: take them again?", "May the old backups go?", "Which day for the dentist?"];
       about.forEach((question, i) => home.write(`agents/${i % 3 ? "main" : "beta-team"}/decisions/a${i}.json`, decision(`a${i}`, { agent: i % 3 ? "main" : "beta-team", question, urgent: i === 1, due: i % 2 ? `2030-02-0${i}` : undefined, why: "The page goes to the printer on Friday, and after that nothing can be changed." })));
       await t3.entry("decisions").click();
-      const panel = t3.frame("panel", "decisions");
+      const panel = drawnFrame(t3, "panel");
       await expect(panel.locator(".ask")).toHaveCount(9);
       await page.waitForTimeout(400);
       await page.screenshot({ path: `tmp/t3-plugins-panels/rows/closed-${scheme}.png` });
@@ -609,7 +612,7 @@ test.describe("the line above the writing box", () => {
     await page.screenshot({ path: `tmp/t3-plugins-panels/rows/line.png` });
     await t3.openIn("decisions", "in a window");
     await t3.windowStands();
-    const inside = t3.frame("modal", "decisions");
+    const inside = drawnFrame(t3, "modal");
     expect(await inside.locator("#list li").nth(1).evaluate((one) => getComputedStyle(one).borderTopWidth)).toBe("1px");
     await page.screenshot({ path: `tmp/t3-plugins-panels/rows/window.png` });
   });
@@ -658,7 +661,7 @@ test.describe("the line above the writing box", () => {
     await line.click();
     // How long, in the tab's own settings.
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions"), times = panel.locator("#times");
+    const panel = drawnFrame(t3, "panel"), times = panel.locator("#times");
     await panel.getByRole("button", { name: "Settings" }).click();
     await expect(times.getByRole("menuitemradio", { name: "For 15 seconds" })).toHaveAttribute("aria-checked", "true");
     await page.waitForTimeout(200);
@@ -707,7 +710,7 @@ test.describe("the line above the writing box", () => {
     await expect(here.locator('.option[aria-pressed="true"]')).toHaveCount(1);
   });
   test("leads to the tab with that part, also when it is open with another", async ({ t3, home, page }) => {
-    const { threads } = world(), go = goTo(t3), panel = t3.frame("panel", "decisions"), chosen = panel.locator("#agents [aria-pressed=true]"), here = t3.frame("unfolded", "decisions");
+    const { threads } = world(), go = goTo(t3), panel = drawnFrame(t3, "panel"), chosen = panel.locator("#agents [aria-pressed=true]"), here = t3.frame("unfolded", "decisions");
     const right = async () => { await page.locator('[data-mod-line="decisions"]').click(); await expect(here.locator(".card, .rows")).toBeVisible(); const link = here.getByRole("button", { name: "Open in the panel" }); if (await link.count() > 0) await link.click(); else await here.locator("body").evaluate(() => void (window as any).t3.open("panel").then(() => (window as any).t3.close())); await expect(page.locator("[data-mod-unfolded]")).toHaveCount(0); };
     home.write("agents/main/decisions/colour.json", decision("colour", asked(threads.alpha)));
     home.write("agents/main/decisions/size.json", decision("size", asked(threads.alpha1)));
@@ -766,10 +769,10 @@ test.describe("the window in the middle", () => {
   test("works through all of them by the keys, urgent first, and ends calmly", async ({ t3, home, page }) => {
     await t3.openIn("decisions", "in a window");
     await t3.windowStands();
-    const inside = t3.frame("modal", "decisions"), question = inside.locator("main h3"), count = inside.locator("#count");
+    const inside = drawnFrame(t3, "modal"), question = inside.locator("main h3"), count = inside.locator("#count");
     await expect(question).toHaveText("Question fire?");
     await expect(count).toHaveText("Decisions 0 / 3");
-    await expect.poll(() => inside.locator("body").evaluate(() => document.hasFocus())).toBe(true);
+    await expect.poll(() => bodyRoot(inside).evaluate(() => document.hasFocus())).toBe(true);
     // The same number twice chooses, it doesn't send.
     await page.keyboard.press("2"); await page.keyboard.press("2"); await page.keyboard.press("1");
     await expect(inside.locator(".answer").first()).toHaveAttribute("aria-pressed", "true");
@@ -815,14 +818,14 @@ test.describe("the window in the middle", () => {
     await expect(t3.frame("unfolded", "decisions").getByText("Sağda aç").or(t3.frame("unfolded", "decisions").getByText("Ertele"))).toBeVisible();
     await t3.openIn("decisions", "in a window");
     await t3.windowStands();
-    const inside = t3.frame("modal", "decisions");
-    await expect.poll(() => inside.locator("body").evaluate(() => document.hasFocus())).toBe(true);
+    const inside = drawnFrame(t3, "modal");
+    await expect.poll(() => bodyRoot(inside).evaluate(() => document.hasFocus())).toBe(true);
     await expect(inside.locator("#looks")).toHaveText("Liste soldaTek kararBüyük resim");
     await expect(inside.locator("#count")).toHaveText("Kararlar 0 / 3");
-    expect(await inside.locator("body").innerText()).not.toMatch(/Postpone|Recommended|choose|Close|waiting|undefined/);
+    expect(await bodyRoot(inside).innerText()).not.toMatch(/Postpone|Recommended|choose|Close|waiting|undefined/);
   });
   test("closed half way, a choice and a note are there again", async ({ t3, page }) => {
-    const inside = t3.frame("modal", "decisions");
+    const inside = drawnFrame(t3, "modal");
     await t3.openIn("decisions", "in a window");
     await expect(inside.locator("main h3")).toHaveText("Question fire?");
     await inside.locator(".answer").nth(1).click();
@@ -838,8 +841,8 @@ test.describe("the window in the middle", () => {
     test(`three looks, ${size}, ${scheme}`, async ({ t3, page }) => {
       await t3.openIn("decisions", "in a window");
       await t3.windowStands();
-      const inside = t3.frame("modal", "decisions");
-      await expect.poll(() => inside.locator("body").evaluate(() => document.hasFocus())).toBe(true);
+      const inside = drawnFrame(t3, "modal");
+      await expect.poll(() => bodyRoot(inside).evaluate(() => document.hasFocus())).toBe(true);
       await expect(inside.locator("main h3")).toHaveText("Question fire?");
       await page.keyboard.press("ArrowDown");
       await expect(inside.locator("main h3")).toHaveText("Question colour?");
@@ -848,7 +851,7 @@ test.describe("the window in the middle", () => {
         await inside.locator("#looks").getByRole("button", { name: look, exact: true }).click();
         await expect(inside.locator("#looks").getByRole("button", { name: look, exact: true })).toHaveAttribute("aria-pressed", "true");
         await expect(inside.locator(look === "List" ? ".answer img" : "#big img").first()).toHaveJSProperty("naturalWidth", 1200);
-        expect(await inside.locator("html").evaluate((html) => html.scrollWidth - html.clientWidth)).toBeLessThanOrEqual(0);
+        expect(await rootHtml(inside).evaluate((html) => html.scrollWidth - html.clientWidth)).toBeLessThanOrEqual(0);
         // The number to press stands beside the name or on the picture, never on the name.
         const covered = await inside.locator("main .answer").evaluateAll((options) => options.filter((option) => { const [key, label] = ["kbd", ".label"].map((one) => option.querySelector(one)!.getBoundingClientRect()); return key!.width > 0 && key!.left < label!.right && label!.left < key!.right && key!.top < label!.bottom && label!.top < key!.bottom; }).length);
         expect(covered, "numbers on names").toBe(0);
@@ -856,7 +859,7 @@ test.describe("the window in the middle", () => {
         const close = (await page.locator("[data-mod-modal]").getByRole("button", { name: "Close" }).boundingBox())!, under: string[] = [];
         for (const one of await inside.locator("button, h2, h3, .top > *").all()) {
           const box = await one.boundingBox();
-          if (box && box.width > 0 && box.x < close.x + close.width && close.x < box.x + box.width && box.y < close.y + close.height && close.y < box.y + box.height) under.push((await one.textContent()) ?? "");
+          if (box && box.width > 0 && box.x < close.x + close.width && close.x < box.x + box.width && box.y < close.y + close.height && close.y < box.y + box.height) under.push((await one.textContent()));
         }
         expect(under, "under the window's close button").toEqual([]);
         await page.waitForTimeout(250);
@@ -870,9 +873,9 @@ test.describe("the window in the middle", () => {
 for (const scheme of ["light", "dark"] as const) test.describe(`every state, ${scheme}`, () => {
   test.skip(REAL, "changes the records");
   test.use({ colorScheme: scheme });
-  const looks = async (page: import("@playwright/test").Page, frame: import("@playwright/test").FrameLocator) => {
-    const variables = await frame.locator("html").evaluate((html) => Object.fromEntries([...(html as HTMLElement).style].filter((name) => name.startsWith("--")).map((name) => [name, (html as HTMLElement).style.getPropertyValue(name)])));
-    return walk(page, frame, await allowedLooks(page.context().browser()!, variables, scheme));
+  const looks = async (page: import("@playwright/test").Page, frame: import("./place.ts").AnyFrame) => {
+    const variables = (frame as any).drawnRoot ? await themeVariables(frame) : await frame.locator("html").evaluate((html) => Object.fromEntries([...(html as HTMLElement).style].filter((name) => name.startsWith("--")).map((name) => [name, (html as HTMLElement).style.getPropertyValue(name)])));
+    return walkScoped(page, frame, await allowedLooks(page.context().browser()!, variables, scheme));
   };
   test(`the window is T3 Code's own in every state, ${scheme}`, async ({ t3, page, home }) => {
     test.setTimeout(60_000);
@@ -882,7 +885,7 @@ for (const scheme of ["light", "dark"] as const) test.describe(`every state, ${s
     for (let i = 0; i < 12; i++) home.write(`agents/main/decisions/many-${i}.json`, decision(`many-${i}`, { question: `Question ${i} with so many words that they don't fit into one line of the list, nor into two?` }));
     await t3.openIn("decisions", "in a window");
     await t3.windowStands();
-    const inside = t3.frame("modal", "decisions");
+    const inside = drawnFrame(t3, "modal");
     await expect(inside.locator("main h3")).toHaveText("Question fire?");
     await inside.locator(".answer .label").first().click();
     await inside.locator("#list button", { hasText: "Question colour?" }).click();
@@ -900,7 +903,7 @@ for (const scheme of ["light", "dark"] as const) test.describe(`every state, ${s
     for (const [id, { card }] of Object.entries(KINDS)) home.write(`agents/main/decisions/${id}.json`, decision(id, card));
     home.write("one.png", png(320, 200, [90, 140, 240])); home.write("paper.md", "# A paper");
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions");
+    const panel = drawnFrame(t3, "panel");
     // Folded, and each with a card of another kind open.
     await expect(panel.locator(".ask:visible").first()).toBeVisible();
     expect(await looks(page, panel), "folded").toEqual([]);
@@ -926,6 +929,7 @@ for (const scheme of ["light", "dark"] as const) test.describe(`every state, ${s
 /** T3 Code opened this address in its own browser: it stands in the address field there. */
 const opens = (card: import("@playwright/test").Locator, address: string) => expect(card.page().locator(`input[value*="${address}"]`).first()).toBeVisible();
 /** One invented card of every kind, by what makes it special. The decision page's own words for a step come from its store. */
+const HTML_ATT_ID = "decision-00000000-0000-0000-0000-0000000000c1-html";
 const picks = (id: string, more: object = {}) => ({ id, question: `Choice ${id}?`, recommended: "yes", options: [{ id: "yes", label: "Do it", detail: "About an hour", ...more }, { id: "no", label: "Leave it" }], });
 const KINDS: Record<string, { card: object; shows: (card: import("@playwright/test").Locator, home: Home) => Promise<void> }> = {
   options: { card: {}, shows: async (card) => { await expect(card.locator(".option")).toHaveCount(2); await expect(card.getByText("A detail")).toBeVisible(); } },
@@ -960,6 +964,7 @@ const KINDS: Record<string, { card: object; shows: (card: import("@playwright/te
     await opens(card, "example.org/a");
   } },
   asker: { card: {}, shows: async (card) => { await expect(card.getByRole("link", { name: "main › job" })).toBeVisible(); } },
+  html: { card: { html: [{ attachmentId: HTML_ATT_ID, title: "Retry diagram", height: 120, caption: "Diagram caption" }] }, shows: async (card) => { await expect(card.locator(".html-visual iframe")).toBeVisible(); await expect(card.locator(".html-caption")).toHaveText("Diagram caption"); } },
   why: { card: { why: "Read [the page](https://example.org/b) first." }, shows: async (card, home) => {
     await card.getByRole("link", { name: "the page" }).click();
     await opens(card, "example.org/b");
@@ -973,6 +978,8 @@ test.describe("every kind of card", () => {
   test.beforeEach(({ home }) => {
     home.write("one.png", png(320, 180, [90, 140, 240]));
     home.write("paper.md", "# A paper");
+    const attDir = path.join(world().t3Home, "attachments"); fs.mkdirSync(attDir, { recursive: true });
+    fs.writeFileSync(path.join(attDir, `${HTML_ATT_ID}.html`), `<!doctype html><html><head><title>Retry diagram</title><style>body{margin:8px;font:14px system-ui,sans-serif;color:#27272a;background:#fcfcfc}</style></head><body><div style="border:1px solid #d4d4d8;padding:8px">Diagram box</div></body></html>`);
     for (const [id, { card }] of Object.entries(KINDS)) home.write(`agents/main/decisions/${id}.json`, decision(id, { ...card, asker: { runtime: "quiet", address: { environment: world().environmentId, thread: world().threads.alpha1 } } }));
   });
   test("the inbox knows no field that this list doesn't", () => {
@@ -982,13 +989,13 @@ test.describe("every kind of card", () => {
     expect(fieldsOf("Decision")).toContain("withdrawn");
     expect(fieldsOf("Decision").filter((name) => !(name in KINDS) && !(name in UNSEEN)), "New in the inbox: show it in orchestrators/t3/mods/decisions, add it to kinds.js and to KINDS here").toEqual([]);
     // An option's picture and an item's are in KINDS.
-    expect(fieldsOf("Option").toSorted()).toEqual(["detail", "id", "image", "label"]);
-    expect(fieldsOf("Item").toSorted()).toEqual(["id", "options", "question", "recommended"]);
+    expect(fieldsOf("Option").toSorted()).toEqual(["detail", "html", "id", "image", "label"]);
+    expect(fieldsOf("Item").toSorted()).toEqual(["html", "id", "options", "question", "recommended"]);
     expect(fieldsOf("Line").toSorted()).toEqual(["from", "text", "when"]);
   });
-  for (const [id, { shows }] of Object.entries(KINDS)) test(id, async ({ t3, home }) => {
+  for (const [id, { shows }] of Object.entries(KINDS)) test(id, async ({ t3, home, page }) => {
     await t3.entry("decisions").click();
-    const card = await unfold(t3.frame("panel", "decisions"), `Question ${id}?`);
+    const card = await unfold(drawnFrame(t3, "panel"), `Question ${id}?`);
     await expect(card).not.toHaveClass(/strange/);
     await shows(card, home);
     await expect(card.getByRole("alert")).toHaveCount(0);
@@ -997,7 +1004,7 @@ test.describe("every kind of card", () => {
   test("a picture in a review is shown large by a press or by Z, and picks nothing", async ({ t3, home, page }) => {
     home.write("agents/main/decisions/review.json", decision("review", { options: [], recommended: null, review: [{ id: "one", question: "Choice one?", recommended: "yes", options: [{ id: "yes", label: "Do it", image: "one.png" }, { id: "no", label: "Leave it", image: "one.png" }] }] }));
     await t3.entry("decisions").click();
-    const card = await unfold(t3.frame("panel", "decisions"), "Question review?"), other = card.getByRole("button", { name: /^Leave it/ }), large = page.getByRole("dialog", { name: "Expanded image preview" });
+    const card = await unfold(drawnFrame(t3, "panel"), "Question review?"), other = card.getByRole("button", { name: /^Leave it/ }), large = page.getByRole("dialog", { name: "Expanded image preview" });
     await expect(other.locator("img")).toHaveJSProperty("naturalWidth", 320);
     await other.locator("img").click();
     await expect(large).toContainText("Choice one? Leave it (2/2)");
@@ -1021,7 +1028,7 @@ test.describe("every kind of card", () => {
     home.write("agents/main/decisions/broken.json", { ...decision("broken"), why: undefined });
     home.write("agents/main/decisions/half.json", { ...decision("half"), thread: [null] });
     await t3.entry("decisions").click();
-    const panel = t3.frame("panel", "decisions");
+    const panel = drawnFrame(t3, "panel");
     await expect(panel.locator(".card", { hasText: "Question broken?" })).toHaveClass(/strange/);
     await expect((await unfold(panel, "Question colour?")).getByRole("textbox")).toBeVisible();
     await expect(panel.getByText("1 decision file couldn't be read.", { exact: false })).toBeVisible();
@@ -1029,7 +1036,7 @@ test.describe("every kind of card", () => {
   test("a kind nobody taught the mod isn't shown in half", async ({ t3, desk, home }) => {
     desk.edit("decisions", "kinds.js", (code) => code.replace('"review", ', ""));
     await t3.entry("decisions").click();
-    const card = await unfold(t3.frame("panel", "decisions"), "Question review?");
+    const card = await unfold(drawnFrame(t3, "panel"), "Question review?");
     await expect(card).toHaveClass(/strange/);
     await expect(card.getByRole("textbox")).toHaveCount(0);
     await card.getByRole("button", { name: "Open it on the decision page" }).click();
@@ -1037,7 +1044,7 @@ test.describe("every kind of card", () => {
   });
   test("a review sends only what was changed, keeps it while the panel is closed, and can be taken back", async ({ t3, home }) => {
     await t3.entry("decisions").click();
-    const card = await unfold(t3.frame("panel", "decisions"), "Question review?"), second = card.locator(".item").nth(1);
+    const card = await unfold(drawnFrame(t3, "panel"), "Question review?"), second = card.locator(".item").nth(1);
     await second.getByRole("button", { name: /^Leave it/ }).click();
     await expect(second).toContainText("changed");
     await card.getByRole("textbox").fill("soon please");
@@ -1055,12 +1062,12 @@ test.describe("every kind of card", () => {
     await second.getByRole("button", { name: /^Do it/ }).click();
     await card.getByRole("textbox").fill("");
     await card.getByRole("button", { name: "All as chosen" }).click();
-    await expect(card).toContainText("All as chosen");
+    await expect(card.locator(".result")).toContainText("All as chosen");
     expect(home.read("review").answer.picks ?? {}).toEqual({});
   });
   test("a step is done on another day", async ({ t3, home }) => {
     await t3.entry("decisions").click();
-    const card = await unfold(t3.frame("panel", "decisions"), "Question step?");
+    const card = await unfold(drawnFrame(t3, "panel"), "Question step?");
     await card.getByRole("button", { name: /^I'll do it on a day/ }).click();
     await card.getByLabel("Another day").fill("2031-05-06");
     await card.getByRole("button", { name: "OK", exact: true }).click();
@@ -1069,13 +1076,13 @@ test.describe("every kind of card", () => {
   });
   test("the worker's name opens its thread in this window", async ({ t3 }) => {
     await t3.entry("decisions").click();
-    await (await unfold(t3.frame("panel", "decisions"), "Question asker?")).getByRole("link", { name: "main › job" }).click();
+    await (await unfold(drawnFrame(t3, "panel"), "Question asker?")).getByRole("link", { name: "main › job" }).click();
     await expect.poll(() => t3.isOpen("alpha1")).toBe(true);
   });
   test("an address that can't be opened can be copied", async ({ t3, desk }) => {
     desk.edit("decisions", "mod.json", (text) => text.replace(', "open-link"', ""));
     await t3.entry("decisions").click();
-    const card = await unfold(t3.frame("panel", "decisions"), "Question why?");
+    const card = await unfold(drawnFrame(t3, "panel"), "Question why?");
     await card.getByRole("link", { name: "the page" }).click();
     await expect(card.getByLabel("This address couldn't be opened from here:")).toHaveValue("https://example.org/b");
     await card.getByRole("button", { name: "Copy" }).click();
@@ -1085,17 +1092,17 @@ test.describe("every kind of card", () => {
     test.use({ colorScheme: scheme, viewport: { width: 1280, height: 2600 } });
     test("fits the panel and the page", async ({ t3, page }) => {
       await t3.entry("decisions").click();
-      const panel = t3.frame("panel", "decisions"), over = (html: Element) => html.scrollWidth - html.clientWidth;
+      const panel = drawnFrame(t3, "panel"), over = (html: Element) => html.scrollWidth - html.clientWidth;
       await (await unfold(panel, "Question step?")).getByRole("button", { name: /^I'll do it on a day/ }).click();
       await unfold(panel, "Question review?");
       await expect(panel.locator(".choice img")).toHaveJSProperty("naturalWidth", 320);
-      expect(await panel.locator("html").evaluate(over)).toBeLessThanOrEqual(0);
+      expect(await rootHtml(panel).evaluate(over)).toBeLessThanOrEqual(0);
       await page.screenshot({ path: path.join(LOOK, `kinds-panel-${scheme}.png`) });
       await t3.entry("decisions").click({ modifiers: ["ControlOrMeta"] });
-      const whole = t3.frame("page", "decisions");
+      const whole = drawnFrame(t3, "page");
       await unfold(whole, "Question review?");
       await expect(whole.locator(".choice img")).toHaveJSProperty("naturalWidth", 320);
-      expect(await whole.locator("html").evaluate(over)).toBeLessThanOrEqual(0);
+      expect(await rootHtml(whole).evaluate(over)).toBeLessThanOrEqual(0);
       await page.screenshot({ path: path.join(LOOK, `kinds-page-${scheme}.png`) });
     });
   });

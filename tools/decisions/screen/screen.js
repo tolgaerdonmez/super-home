@@ -193,7 +193,7 @@ function enlarge(from) {
   box.showModal();
 }
 
-let decisions = [], answered = {}, raw = "", theme = "", broken = 0, lost = false, writing = 0;
+let decisions = [], answered = {}, raw = "", theme = "", broken = 0, lost = false, writing = 0, t3Url = "";
 let only = localStorage.getItem("only") ?? ""; // the superagent whose cards are shown, or all
 let menu = null; // the card whose "Ertele" menu is open
 let days = null; // the step card whose days are shown
@@ -244,6 +244,7 @@ function take(text) {
   raw = text;
   const state = JSON.parse(text);
   ({ decisions, answered, broken } = state);
+  if (state.t3Url) t3Url = state.t3Url;
   decisions = decisions.map((d) => ({ ...d, ...state.asked?.[d.id], joined: state.joined?.[d.id] ?? [] }));
   // Another agent's card took the place of a withdrawn one: what the reader has begun there goes on here.
   for (const d of decisions) if (d.was && drafts.has(d.was) && !drafts.has(d.id)) { drafts.set(d.id, drafts.get(d.was)); drafts.delete(d.was); localStorage.setItem("drafts", JSON.stringify(Object.fromEntries(drafts))); if (touched === d.was) touched = d.id; }
@@ -428,6 +429,20 @@ function openCard(d, place) {
     card.append(images);
   }
 
+  if (d.html?.length) {
+    const box = el("div", "html-notes");
+    for (let i = 0; i < d.html.length; i++) {
+      const h = d.html[i], item = el("div", "html-note");
+      item.append(el("p", "html-caption", h.caption || h.title));
+      const links = el("div", "html-links");
+      links.append(Object.assign(el("a", "", "Statik görünüm (scriptsiz)"), { href: `/html-file/${d.id}/${i}`, target: "_blank", rel: "noreferrer" }));
+      links.append(Object.assign(el("a", "", "T3 Code'da aç"), { href: t3Url || location.origin, target: "_blank", rel: "noreferrer" }));
+      item.append(links);
+      box.append(item);
+    }
+    card.append(box);
+  }
+
   const options = el("div", "options");
   if (d.options.length) {
     options.setAttribute("role", "group");
@@ -445,6 +460,7 @@ function openCard(d, place) {
       if (o.id === d.recommended) text.append(el("span", "recommended", "Önerilen"));
       text.append(el("span", "again", "Göndermek için yeniden bas"));
       if (o.detail) text.append(el("span", "detail", o.detail));
+      if (o.html) text.append(el("span", "html-option-caption", o.html.caption || o.html.title));
       if (o.image) text.append(picture(`/image/${d.id}/option/${o.id}`, "", o.label));
       option.append(el("span", "radio"), text);
       if (!takesNotes) { options.append(option); continue; }
@@ -493,6 +509,7 @@ function openCard(d, place) {
         if (o.image) choice.append(picture(`/image/${d.id}/item/${item.id}/${o.id}`, "", `${item.question} ${o.label}`));
         choice.append(el("span", "label", o.label));
         if (o.detail) choice.append(el("span", "detail", o.detail));
+        if (o.html) choice.append(el("span", "html-option-caption", o.html.caption || o.html.title));
         if (!takesNotes) { choices.append(choice); continue; }
         const { toggle, field } = noteAt(d, `${item.id}.${o.id}`, o.label, mark, true), pair = el("div", "pair");
         pair.append(choice, toggle);

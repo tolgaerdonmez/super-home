@@ -117,3 +117,11 @@ textarea.note { resize: none; }
   .link { display: inline-block; padding-block: .75rem; margin-block: -.5rem; font-size: .9375rem; }
   .box { gap: .5rem; } .box textarea { min-height: 2.75rem; padding-block: calc(.625rem - 1px); } .box button { margin-bottom: 0; }
 }
+
+/* HTML visuals rendered by T3 Code's own HtmlRenderFrame (full-access places). */
+.html-visual { margin: 8px 0 4px; border: 1px solid var(--input); border-radius: var(--radius); background: var(--background); overflow: hidden; }
+.html-visual .html-slot { min-height: 2rem; }
+.html-visual figcaption { padding: 4px 10px 8px; font-size: 12px; line-height: 1.35; color: var(--muted-foreground); }
+.option-visuals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; margin: 6px 0 4px; }
+.option-visuals .html-visual { margin: 0; }
+.opt-vis .opt-name { padding: 2px 2px 4px; font-size: 12px; font-weight: 600; color: var(--foreground); }

@@ -1,4 +1,5 @@
 // Many places of his mods open at once: a press still reaches the hub, and news still arrive. A browser holds six connections to one address.
+import { drawnFrame } from "./place.ts";
 import { type ChildProcess, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -107,9 +108,9 @@ test("with everything open at once, answers arrive and news are seen", async ({ 
   desk.data("inbox", "settings.json", { home: home.root, page: home.url, start: false });
   fs.cpSync(path.join(OWN, "decisions"), path.join(desk.own, "inbox"), { recursive: true });
   await expect(page.locator("li[data-mod-row]")).toHaveCount(7);
-  await expect(t3.frame("card", "inbox").getByRole("textbox")).toBeVisible();
+  await expect(drawnFrame(t3, "card", "inbox").getByRole("textbox")).toBeVisible();
   await t3.entry("decisions").click();
-  const tab = t3.frame("panel", "decisions"), inside = page.locator("[data-mod-modal] iframe").contentFrame().locator("iframe").contentFrame();
+  const tab = drawnFrame(t3, "panel"), inside = drawnFrame(t3, "modal");
   await expect(tab.locator(".ask").first()).toBeVisible();
   // Two of them are Decisions here: the copy that draws the card in the sample chat, and the mod itself.
   await page.locator('[data-mod-line="decisions"]').first().click({ timeout: 1500 }).catch(() => {});
@@ -129,8 +130,8 @@ for (const more of [1, 2, 4]) test(`and with ${more} more mods that listen`, asy
   test.setTimeout(50_000);
   await expect(page.locator("li[data-mod-row]")).toHaveCount(7);
   await t3.entry("decisions").click();
-  const card = t3.frame("panel", "decisions").locator(".card", { hasText: "colour" });
-  await t3.frame("panel", "decisions").locator(".ask", { hasText: "colour" }).click();
+  const card = drawnFrame(t3, "panel").locator(".card", { hasText: "colour" });
+  await drawnFrame(t3, "panel").locator(".ask", { hasText: "colour" }).click();
   await expect(card).toBeVisible();
   for (let n = 0; n < more; n++) {
     desk.write(`ears${n}`, "server.js", 'export default ({ send }) => { let n = 0; setInterval(() => send("n", n++), 300); return {}; };');

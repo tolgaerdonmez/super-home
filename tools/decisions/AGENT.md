@@ -30,3 +30,6 @@ In Claude Code the same command is `decisions`. The messages with the user's ans
 - A worker sends you a question that is the user's: hand it back ("ask them yourself") with what you know. Never answer it for them. If they decided it already, quote their words and the date.
 - Withdraw a worker's card only when it is unnecessary or answered already.
 - Your inbox shows which worker asked, and under `answered_to_workers` what the user told them. Look at it in every follow-up: an answer can touch the scope or another worker.
+
+
+HTML visuals: `--html file.html` (card) or `--html optionId=file.html` (per option) attaches a self-contained HTML visual rendered by T3 Code's own HtmlRenderFrame (no external CDNs, no `vh` heights, use `--background/--card/--border/--foreground/--muted-foreground/--primary` CSS vars, clear `<title>`, leave top-right corner clear for expand). `revise --html ...` replaces and `revise --clear-html` removes; `--html-height <px>` sets initial height (default 280). Phone page shows caption + scriptless static link only.

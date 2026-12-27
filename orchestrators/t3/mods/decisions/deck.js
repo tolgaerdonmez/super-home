@@ -1,13 +1,14 @@
 // On a phone, from a superagent: its decisions as a pile of cards, one at a time. The cards are those of the list (view.js), so every kind of them works here,
 // and an answer goes the same way and can be taken back. Here is only the pile: what lies on top, the finger that moves it, and the bar for the thumb.
-import { button, cardOf, el, finishedOnes, icon, inOrder, isBegun, placeIn, put, say } from "./view.js";
+import * as fallbackView from "./view.js";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 /** How far a card must be moved, as a part of its width. An answer needs more than skipping, and a quick flick never sends one. */
 const SKIP = .25, SEND = .45, FLICK = .6;
 /** `right`, what a finger to the right does: "send" the answer that stands on the card, or "back" to the one skipped before. An answer that is given is taken back by its button only. */
 
-export function makeDeck({ box, toList, right }) {
+export function makeDeck({ box, toList, right, view = fallbackView, leave: leaveFn = null }) {
+  const { button, cardOf, el, finishedOnes, icon, inOrder, isBegun, placeIn, put, say } = view;
   const words = () => say().deck, head = el("header"), name = el("b"), count = el("small"), progress = el("div", "progress"), pile = el("div", "pile"), said = el("div", "said"), bar = el("footer");
   const back = button("ghost square", null, () => leave()), list = button("ghost square", null, () => toList()), skipButton = button("skip", null, () => void skip()), sendButton = button("primary send-it", null, () => void answer());
   back.append(icon("arrow-left")); list.append(icon("list")); progress.append(el("i")); progress.setAttribute("aria-hidden", "true");
@@ -106,7 +107,7 @@ export function makeDeck({ box, toList, right }) {
     undo.click();
   }
   /** One step back, to the superagents. Where a browser keeps that from a page inside another one, it closes. */
-  function leave() { history.back(); setTimeout(() => void t3.close(), 500); }
+  function leave() { if (leaveFn) return leaveFn(); history.back(); setTimeout(() => globalThis.t3?.close(), 500); }
 
   function end() {
     const left = mine().length, one = el("div", "end empty"), over = button("primary", null, () => (left > 0 ? again() : leave())), done = [...seen].filter((id) => finishedOnes().some((d) => d.id === id)).length;
@@ -138,7 +139,7 @@ export function makeDeck({ box, toList, right }) {
     const text = left > 0 ? words().goes(left) : "";
     if (line.textContent !== text) line.textContent = text;
   }
-  setInterval(() => { if (state && !box.hidden && !document.hidden) countDown(); }, 1000);
+  const tick = setInterval(() => { if (state && !box.hidden && !document.hidden) countDown(); }, 1000);
 
   function draw() {
     if (!state || box.hidden) return;
@@ -236,5 +237,6 @@ export function makeDeck({ box, toList, right }) {
     get isOpen() { return !box.hidden; },
     draw(next) { state = next; draw(); },
     begun: () => current !== null && isBegun(current),
+    stop: () => clearInterval(tick),
   };
 }

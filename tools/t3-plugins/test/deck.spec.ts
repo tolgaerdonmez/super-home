@@ -2,7 +2,8 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import type { FrameLocator, Page } from "@playwright/test";
+import type { FrameLocator, Locator, Page } from "@playwright/test";
+import { bodyRoot, drawnFrame } from "./place.ts";
 import { expect } from "../.forge/tests/support/desk.ts";
 import { FOUR, HOME, OWN, phone as onPhone, SIDEWAYS, test as base } from "./yard.ts";
 
@@ -36,14 +37,14 @@ const test = base.extend<{ inbox: { read: (id: Name) => { answer?: { option: str
 test.use(onPhone);
 test.use({ agents: { ...FOUR, main: { ...FOUR.main!, status: "idle", decisions: [] } } });
 
-const parts = (deck: FrameLocator) => ({ card: deck.locator(".top-card"), send: deck.locator(".send-it"), skip: deck.locator("#deck .skip"), said: deck.locator("#deck .said"), left: deck.locator("#deck > header small"), question: deck.locator(".top-card h3") });
+const parts = (deck: Locator | FrameLocator) => ({ card: deck.locator(".top-card"), send: deck.locator(".send-it"), skip: deck.locator("#deck .skip"), said: deck.locator("#deck .said"), left: deck.locator("#deck > header small"), question: deck.locator(".top-card h3") });
 /** From the superagents' page, as he gets there. */
-const deal = async (phone: { open: () => Promise<void>; t3: { frame: (place: "page", mod: string) => FrameLocator } }) => {
+const deal = async (phone: { open: () => Promise<void>; t3: any }) => {
   await phone.open();
   const yard = phone.t3.frame("page", "superagents");
   await yard.locator('[data-of="main"]').tap();
   await yard.locator("#sheet").getByRole("button", { name: CARDS.colour.question }).tap();
-  const deck = phone.t3.frame("page", "decisions");
+  const deck = drawnFrame(phone.t3, "page", "decisions");
   await expect(deck.locator(".top-card h3")).toBeVisible();
   return deck;
 };
@@ -55,12 +56,12 @@ const left = async (phone: { t3: { frame: (place: "page", mod: string) => FrameL
   await expect(phone.t3.frame("page", "superagents").locator('[data-of="main"]')).toBeVisible();
 };
 /** A finger, with all that Chromium does about it; WebKit has no such thing for checks, so there the page gets the events. */
-async function swipe(page: Page, deck: FrameLocator, by: number, { down = 0, back = 0, slow = true, hold = false } = {}) {
+async function swipe(page: Page, deck: Locator | FrameLocator, by: number, { down = 0, back = 0, slow = true, hold = false } = {}) {
   const box = (await deck.locator(".pile").boundingBox())!, x = box.x + (by > 0 ? 60 : box.width - 60), y = box.y + box.height * .6, steps = slow ? 14 : 4;
   const way = [...Array.from({ length: steps }, (_, n) => [x + by * (n + 1) / steps, y + down * (n + 1) / steps]), ...(back ? Array.from({ length: 8 }, (_, n) => [x + by - back * (n + 1) / 8, y + down]) : []), ...(slow ? [[x + by - back, y + down], [x + by - back, y + down]] : [])] as [number, number][];
   if (isWebkit) {
     const send = (type: string, at: [number, number]) => deck.locator(".pile").evaluate((pile, [type, x, y]) => { const { left, top } = (window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 }); (type === "pointerdown" ? document.elementFromPoint(x - left, y - top) ?? pile : pile).dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 7, pointerType: "touch", clientX: x, clientY: y })); }, [type, ...at] as [string, number, number]);
-    const zero = await deck.locator("body").evaluate(() => 0), frame = (await deck.locator("body").boundingBox())!;
+    const zero = await bodyRoot(deck).evaluate(() => 0), frame = (await bodyRoot(deck).boundingBox())!;
     void zero;
     const inside = ([a, b]: [number, number]): [number, number] => [a - frame.x, b - frame.y];
     await send("pointerdown", inside([x, y]));
@@ -227,7 +228,7 @@ test("its way back leads to the superagents, also after an answer", async ({ pho
 test("the one he pressed lies on top, also when it isn't the first", async ({ phone }) => {
   test.skip(process.env.OLD_PAGE === "1", "needs a page that passes on what was pressed");
   await phone.open();
-  const yard = phone.t3.frame("page", "superagents"), deck = phone.t3.frame("page", "decisions");
+  const yard = phone.t3.frame("page", "superagents"), deck = drawnFrame(phone.t3, "page", "decisions");
   await yard.locator('[data-of="main"]').tap();
   await yard.locator("#sheet").getByRole("button", { name: CARDS.small.question }).tap();
   await expect(deck.locator(".top-card h3")).toHaveText(CARDS.small.question);

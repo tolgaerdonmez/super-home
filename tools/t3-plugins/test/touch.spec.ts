@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { FrameLocator, Locator, Page } from "@playwright/test";
 import { expect } from "../.forge/tests/support/desk.ts";
+import { drawnFrame } from "./place.ts";
 import { FOUR, HOME, OWN, phone as onPhone, SIDEWAYS, test as base } from "./yard.ts";
 
 const OUT = path.join(HOME, "tmp/t3-plugins/look/yard"), isWebkit = process.env.CHECK_PHONE === "webkit";
@@ -148,18 +149,18 @@ test("the Decisions page", async ({ phone, page }) => {
   await page.goto(phone.t3.address("card"));
   await page.getByRole("button", { name: /sidebar/i }).first().tap();
   await phone.t3.entry("decisions").tap();
-  const frame: FrameLocator = phone.t3.frame("page", "decisions");
+  const frame = drawnFrame(phone.t3, "page", "decisions");
   await expect(frame.locator(".ask").first()).toBeVisible();
   await page.waitForTimeout(300);
   await shot(page, "touch-decisions");
-  const closed = await small(frame.locator("body"));
+  const closed = await small(frame);
   await frame.locator(".ask").first().tap();
   await page.waitForTimeout(400);
   await shot(page, "touch-card");
-  expect([closed, await small(frame.locator("body"))]).toEqual([[], []]);
+  expect([closed, await small(frame)]).toEqual([[], []]);
   // On its side T3 Code counts the phone as a wide window; a field below 16 pixels would still make it zoom in.
   await page.setViewportSize(SIDEWAYS);
   await page.waitForTimeout(300);
   await shot(page, "touch-side");
-  expect(await small(frame.locator("body"))).toEqual([]);
+  expect(await small(frame)).toEqual([]);
 });

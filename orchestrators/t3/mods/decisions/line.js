@@ -10,6 +10,16 @@ const WORDS = {
 const t = () => WORDS[say().locale], $ = (selector) => document.querySelector(selector), main = $("main");
 const REST_MS = 8000;
 
+let lastThread = null;
+const rawLineOpen = t3.open.bind(t3);
+t3.open = (input) => {
+  const place = typeof input === "string" ? input : input?.place;
+  if (place === "panel" || place === "page") {
+    const thread = (typeof input === "object" && input?.thread) || lastThread;
+    (window.top || window.parent).postMessage({ __decisionsOpen: place, thread }, "*");
+  }
+  return rawLineOpen(input);
+};
 if (t3.writingBox) face.field = false;
 face.tight = true;
 let state = null, thread, current = null, chosen = false, last = null, before = new Set(), ending;
@@ -120,5 +130,5 @@ answerByKeys({
 });
 onChange(draw);
 t3.onContext(draw);
-t3.onOpen((opened) => { thread = opened.thread?.threadId ?? null; current = null; chosen = false; round = opened.action ? [] : null; shows = opened.show ?? null; restore(); draw(); });
+t3.onOpen((opened) => { lastThread = opened.thread ?? null; thread = opened.thread?.threadId ?? null; current = null; chosen = false; round = opened.action ? [] : null; shows = opened.show ?? null; restore(); draw(); });
 t3.on("state", (next) => { state = next; Object.assign(askers, next.askers); reopened(next.decisions); draw(); });

@@ -2,10 +2,11 @@
 // and only its own page may write.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { loadOrchestrators, type Orchestrator } from "../../../orchestrators/orchestrator.ts";
 import { Courier, secondsLeft } from "../deliver.ts";
-import { cardOf, type Decision, DOCUMENT, joinedTo, Refused, stateOf, Store, unheard } from "../store.ts";
+import { cardOf, type Decision, DOCUMENT, HTML_ATTACHMENT_RE, joinedTo, Refused, stateOf, Store, t3AttachmentsDir, unheard } from "../store.ts";
 import { drawSpots } from "../spots.ts";
 import { checkLogin, loginEnds } from "./login.ts";
 import { Saver } from "./save.ts";
@@ -23,10 +24,20 @@ export function codeVersion(): string {
   return hash(files.map((f) => fs.readFileSync(f, "utf8")).join("\0"));
 }
 
-const wording = (d: Decision) => hash(JSON.stringify([d.question, d.options, d.review?.map((i) => [i.id, i.question, i.recommended, i.options.map((o) => [o.id, o.label])])]));
+const wording = (d: Decision) => hash(JSON.stringify([d.question, d.options, d.html ?? [], d.review?.map((i) => [i.id, i.question, i.recommended, i.html ?? null, i.options.map((o) => [o.id, o.label])])]));
 
 const OFFICE = /\.(docx|xlsx|pptx)$/i;
 /** A document an agent attached. It opens in a tab of its own and can neither run scripts nor reach the page. */
+export function t3WebUrl(): string {
+  if (process.env.T3_WEB_URL) return process.env.T3_WEB_URL;
+  try {
+    const rt = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".t3/userdata/server-runtime.json"), "utf8"));
+    if (typeof rt.origin === "string" && /^https?:\/\//.test(rt.origin)) return rt.origin;
+    if (typeof rt.port === "number") return `http://127.0.0.1:${rt.port}`;
+  } catch { /* T3 may not be running */ }
+  return "http://127.0.0.1:3773";
+}
+
 async function document(file: string): Promise<Response> {
   const name = path.basename(file), data = Bun.file(file);
   const headers: Record<string, string> = {
@@ -40,7 +51,7 @@ async function document(file: string): Promise<Response> {
     const style = "body{font:16px/1.55 -apple-system,system-ui,sans-serif;max-width:720px;margin:0 auto;padding:20px 16px 48px;overflow-wrap:anywhere;color-scheme:light dark}table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #8886;padding:4px 8px;text-align:start}pre{overflow-x:auto}img{max-width:100%}";
     return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${Bun.escapeHTML(name)}</title><style>${style}</style>${body}`, { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
   }
-  return new Response(data, { headers: { ...headers, "content-type": /\.(txt|csv)$/i.test(name) ? "text/plain; charset=utf-8" : data.type } });
+  return new Response(data, { headers: { ...headers, "content-type": /\.html?$/i.test(name) ? "text/html; charset=utf-8" : /\.(txt|csv)$/i.test(name) ? "text/plain; charset=utf-8" : data.type } });
 }
 
 /** What the user reads when something cannot be saved. */
@@ -62,7 +73,7 @@ export function serve({ store = new Store(), port = PORT, theme = themeCss, runt
     // Whoever joined a card is named on it and has no card of its own here.
     const cards = decisions.filter((d) => stateOf(d) === "open" && cardOf(d, decisions).id === d.id);
     return {
-      theme: hash(theme()), broken: broken.length,
+      theme: hash(theme()), broken: broken.length, t3Url: t3WebUrl(),
       notes: true, // it takes notes; a reader that finds nothing here must not offer them
       spots: true, // the same for notes on a spot of a picture
       // Not on the card itself: the Decisions mod refuses to draw a card with a field it doesn't know.
@@ -72,9 +83,10 @@ export function serve({ store = new Store(), port = PORT, theme = themeCss, runt
       answered: Object.fromEntries(decisions.filter((d) => stateOf(d) !== "dismissed" && d.answer && Date.now() - Date.parse(d.answer.when) < 864e5).map((d) => [d.id, progressOfAll(d, decisions)])),
       // Until an answer goes to its agent, or to the first of several.
       left: Object.fromEntries(Object.keys(left).map((id) => [id, Math.min(...[id, ...joinedTo(id, decisions).map((d) => d.id)].flatMap((x) => left[x] ?? []))])),
-      decisions: cards.map(({ id, agent, question, why, options, recommended, urgent, due, images, files, again, thread, step, asker, review }) =>
+      decisions: cards.map(({ id, agent, question, why, options, recommended, urgent, due, images, files, html, again, thread, step, asker, review }) =>
         ({ id, step, ...whoAsked({ agent, asker } as Decision),
-          review: review?.map((i) => ({ ...i, options: i.options.map((o) => ({ ...o, image: Boolean(o.image) })) })), progress: progress(decisions.find((x) => x.id === id)!), question, why, options: options.map((o) => ({ ...o, image: Boolean(o.image) })), recommended, urgent, due, images: images?.length ?? 0, files: (files ?? []).map((f) => path.basename(f)), changed: again?.changed, thread: thread ?? [], wording: wording({ options, question, review } as Decision) })),
+          ...(html?.length ? { html: html.map((h) => ({ ...h })) } : {}),
+          review: review?.map((i) => ({ ...i, options: i.options.map((o) => ({ ...o, image: Boolean(o.image) })) })), progress: progress(decisions.find((x) => x.id === id)!), question, why, options: options.map((o) => ({ ...o, image: Boolean(o.image) })), recommended, urgent, due, images: images?.length ?? 0, files: (files ?? []).map((f) => path.basename(f)), changed: again?.changed, thread: thread ?? [], wording: wording({ options, question, review, html } as Decision) })),
     };
   };
 
@@ -134,7 +146,19 @@ export function serve({ store = new Store(), port = PORT, theme = themeCss, runt
           case "/icon.png": return send(Bun.file(path.join(here, "icon.png")), "image/png");
           case "/theme.css": return send(theme(), "text/css");
           case "/api/state": return json(state());
-          case "/api/hello": return json({ screen: "home-decisions", home: store.home, version, pid: process.pid });
+          case "/api/hello": return json({ screen: "home-decisions", home: store.home, version, t3Url: t3WebUrl(), pid: process.pid });
+        }
+        const htmlMatch = url.pathname.match(/^\/html-file\/([a-z0-9-]+)\/(\d+)$/);
+        if (htmlMatch) {
+          const rec = store.read().decisions.find((x) => x.id === htmlMatch[1]), vis = rec?.html?.[Number(htmlMatch[2])];
+          try {
+            if (vis && HTML_ATTACHMENT_RE.test(vis.attachmentId)) {
+              const dir = fs.realpathSync(t3AttachmentsDir()), real = fs.realpathSync(path.join(dir, `${vis.attachmentId}.html`));
+              // Only the exact attachment on this card, directly inside T3's attachments folder (no symlink escape).
+              if (path.dirname(real) === dir && fs.statSync(real).isFile()) return await document(real);
+            }
+          } catch { /* missing folder or file -> 404 below */ }
+          return json({ error: "Not found" }, 404);
         }
         const attached = url.pathname.match(/^\/file\/([a-z0-9-]+)\/(\d+)$/);
         const file = attached && store.get(attached[1]!).files?.[Number(attached[2])];

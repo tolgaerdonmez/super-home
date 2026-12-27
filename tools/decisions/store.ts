@@ -2,11 +2,15 @@
 // No packages here, because the stop hook runs this file on every turn.
 import { Database } from "bun:sqlite";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
-export type Option = { id: string; label: string; detail?: string; /** What this option looks like. */ image?: string };
+/** Reference to an HTML attachment rendered by T3 Code's own HtmlRenderFrame. The HTML body is never inline. */
+export type HtmlVisual = { attachmentId: string; title: string; height: number; caption: string };
+
+export type Option = { id: string; label: string; detail?: string; /** What this option looks like. */ image?: string; html?: HtmlVisual };
 /** One choice an agent made for the user and asks them to look over. */
-export type Item = { id: string; question: string; options: Option[]; recommended: string };
+export type Item = { id: string; question: string; options: Option[]; recommended: string; html?: HtmlVisual };
 export type Line = { from: "user" | "agent"; text: string; when: string };
 /** Where the agent that asked can be reached. Only the runtime looks into the address. */
 export type Asker = { runtime: string; address: Record<string, string> };
@@ -30,6 +34,8 @@ export type Decision = {
   urgent?: true;
   due?: string;
   images?: string[];
+  /** HTML visuals rendered by T3 Code's own HtmlRenderFrame in T3. The phone page shows caption and static link. */
+  html?: HtmlVisual[];
   /** Documents the page can open. */
   files?: string[];
   /** Made by the page's server, not by an agent: it belongs to no task. */
@@ -64,15 +70,32 @@ const text = (x: unknown): x is string => typeof x === "string";
 const isList = (x: unknown, each: (one: any) => boolean) => Array.isArray(x) && x.every((one) => one !== null && each(one));
 const isPercent = (x: unknown) => typeof x === "number" && x >= 0 && x <= 100;
 const isTexts = (x: unknown) => x === undefined || (typeof x === "object" && x !== null && !Array.isArray(x) && Object.values(x).every(text));
-const isOption = (o: Option) => text(o.id) && text(o.label) && [o.detail, o.image].every((x) => x === undefined || text(x));
+export const HTML_VISUAL_LIMITS = { card: 4, reviewItems: 8, title: 200, caption: 200, minHeight: 80, maxHeight: 2000 } as const;
+export const HTML_ATTACHMENT_RE = /^decision-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-html$/;
+/** T3's attachments folder (override in tests with DECISIONS_T3_ATTACHMENTS_DIR). */
+export function t3AttachmentsDir(): string {
+  return process.env.DECISIONS_T3_ATTACHMENTS_DIR || path.join(os.homedir(), ".t3", "userdata", "attachments");
+}
+const isHtmlVisual = (x: unknown): x is HtmlVisual => {
+  if (x === null || typeof x !== "object" || Array.isArray(x)) return false;
+  const v = x as HtmlVisual;
+  return Object.keys(x).every((k) => ["attachmentId", "title", "height", "caption"].includes(k))
+    && text(v.attachmentId) && HTML_ATTACHMENT_RE.test(v.attachmentId)
+    && text(v.title) && v.title.trim().length > 0 && v.title.length <= HTML_VISUAL_LIMITS.title
+    && text(v.caption) && v.caption.trim().length > 0 && v.caption.length <= HTML_VISUAL_LIMITS.caption
+    && typeof v.height === "number" && Number.isInteger(v.height) && v.height >= HTML_VISUAL_LIMITS.minHeight && v.height <= HTML_VISUAL_LIMITS.maxHeight;
+};
+export { isHtmlVisual };
+const isOption = (o: Option) => o !== null && typeof o === "object" && text(o.id) && text(o.label) && [o.detail, o.image].every((x) => x === undefined || text(x)) && (o.html === undefined || isHtmlVisual(o.html));
 
 /** The page and the plugin work through these fields without looking, so a card written by hand is checked here. */
 function wrongPart(d: Decision): string | undefined {
   const parts: Record<string, boolean> = {
     question: text(d.question), task: text(d.task), asked: text(d.asked),
     options: isList(d.options, isOption),
-    review: d.review === undefined || isList(d.review, (i: Item) => text(i.id) && text(i.question) && isList(i.options, isOption)),
+    review: d.review === undefined || isList(d.review, (i: Item) => i !== null && text(i.id) && text(i.question) && (i.html === undefined || isHtmlVisual(i.html)) && isList(i.options, isOption)),
     images: d.images === undefined || isList(d.images, text),
+    html: d.html === undefined || isList(d.html, isHtmlVisual),
     files: d.files === undefined || isList(d.files, text),
     thread: d.thread === undefined || isList(d.thread, (l: Line) => text(l.from) && text(l.text) && text(l.when)),
     due: d.due === undefined || text(d.due),
@@ -128,7 +151,7 @@ export function stateOf(d: Decision, day = today()): State {
 }
 
 /** What everybody who waits for one card has in common. */
-const shared = ({ question, why, options, recommended, step, urgent, due, images, files }: Decision) => ({ question, why, options, recommended, step, urgent, due, images, files });
+const shared = ({ question, why, options, recommended, step, urgent, due, images, files, html }: Decision) => ({ question, why, options, recommended, step, urgent, due, images, files, html });
 
 const slugOf = (title: string) => title.split(":")[0]!.trim();
 
@@ -356,7 +379,8 @@ export class Store {
         if (!SLUG.test(i.id ?? "")) wrong.push(`item id '${i.id}' must be lowercase words joined with '-'`);
         text(`question of '${i.id}'`, i.question, LIMITS.question);
         if (!Array.isArray(i.options) || i.options.length < 2 || i.options.length > 4) { wrong.push(`item '${i.id}' needs 2 to 4 options: what was chosen and what else is possible`); continue; }
-        for (const o of i.options) { if (!SLUG.test(o.id ?? "")) wrong.push(`option id '${o.id}' of '${i.id}' must be lowercase words joined with '-'`); text(`label '${o.id}' of '${i.id}'`, o.label, LIMITS.label); if (o.detail !== undefined) text(`detail '${o.id}' of '${i.id}'`, o.detail, LIMITS.detail); }
+        if (i.html !== undefined && !isHtmlVisual(i.html)) wrong.push(`HTML visual on review item '${i.id}' is malformed`);
+        for (const o of i.options) { if (!SLUG.test(o.id ?? "")) wrong.push(`option id '${o.id}' of '${i.id}' must be lowercase words joined with '-'`); text(`label '${o.id}' of '${i.id}'`, o.label, LIMITS.label); if (o.detail !== undefined) text(`detail '${o.id}' of '${i.id}'`, o.detail, LIMITS.detail); if (o.html !== undefined && !isHtmlVisual(o.html)) wrong.push(`HTML visual on option '${o.id}' of '${i.id}' is malformed`); }
         if (new Set(i.options.map((o) => o.id)).size !== i.options.length) wrong.push(`two options of '${i.id}' have the same id`);
         if (!i.options.some((o) => o.id === i.recommended)) wrong.push(`'recommended' of '${i.id}' must name the option that was chosen`);
       }
@@ -367,7 +391,21 @@ export class Store {
       if (!SLUG.test(o.id)) wrong.push(`option id '${o.id}' must be lowercase words joined with '-'`);
       text(`label of '${o.id}'`, o.label, LIMITS.label);
       if (o.detail !== undefined) text(`detail of '${o.id}'`, o.detail, LIMITS.detail);
+      if (o.html !== undefined && !isHtmlVisual(o.html)) wrong.push(`HTML visual on option '${o.id}' is malformed`);
     }
+    if (d.html !== undefined) {
+      if (!isList(d.html, isHtmlVisual)) wrong.push("html must be a list of { attachmentId, title, height, caption } produced by --html");
+      else {
+        if (d.html.length > HTML_VISUAL_LIMITS.card) wrong.push(`at most ${HTML_VISUAL_LIMITS.card} card HTML visuals (--html)`);
+        if ((d.review ?? []).filter((i) => i.html !== undefined).length > HTML_VISUAL_LIMITS.reviewItems) wrong.push(`at most ${HTML_VISUAL_LIMITS.reviewItems} review items can have HTML visuals`);
+      }
+    }
+    const htmlVisuals: HtmlVisual[] = [
+      ...(Array.isArray(d.html) ? d.html.filter(isHtmlVisual) : []),
+      ...[...d.options, ...inItems].filter((o) => o && o.html !== undefined && isHtmlVisual(o.html)).map((o) => o.html!),
+      ...(d.review ?? []).filter((i) => i && i.html !== undefined && isHtmlVisual(i.html)).map((i) => i.html!),
+    ];
+    for (const v of htmlVisuals) if (!fs.existsSync(path.join(t3AttachmentsDir(), `${v.attachmentId}.html`))) wrong.push(`HTML visual ${v.attachmentId} is missing from T3's attachments folder (re-ask with --html)`);
     if (new Set(d.options.map((o) => o.id)).size !== d.options.length) wrong.push("two options have the same id");
     if (d.options.length && !d.step && !d.options.some((o) => o.id === d.recommended)) wrong.push("--recommend must name one of the options");
     if (d.due && !realDate(d.due)) wrong.push("--due must be a real date like 2026-12-30");

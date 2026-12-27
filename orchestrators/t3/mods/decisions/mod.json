@@ -2,9 +2,11 @@
   "api": 1,
   "title": "Decisions",
   "icon": "inbox",
-  "version": "1.10.3",
-  "places": { "card": "card.html", "panel": "inbox.html", "modal": "focus.html", "line": "line.html", "page": "inbox.html" },
+  "version": "2.0.0",
+  "access": "full",
+  "main": "main.tsx",
+  "forge": ">=0.2",
+  "places": {"card": "main", "panel": "main", "modal": "main", "line": "line.html", "page": "main"},
   "server": "server.js",
-  "uses": ["open-thread", "open-link", "writing-box", "show-itself"],
-  "languages": { "tr": { "title": "Kararlar" } }
+  "uses": ["open-thread", "open-link", "writing-box", "show-itself"]
 }
