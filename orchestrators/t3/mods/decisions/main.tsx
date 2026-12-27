@@ -1,13 +1,14 @@
 // @ts-nocheck
 // Decisions full-access places for T3 Code. Native card DOM (view.js) + T3 Code's own HtmlRenderFrame.
 // No custom iframe protocol, sandbox, theme or height code: T3's HtmlRenderFrame renders every HTML visual.
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { getLocale, onLocaleChange } from "gt-react";
 
 import { HtmlRenderFrame } from "~/components/chat/HtmlRenderFrame";
+import * as ChatMarkdownModule from "~/components/ChatMarkdown";
 import { ExpandedImageDialog } from "~/components/chat/ExpandedImageDialog";
 import { openUrlInPreview } from "~/browser/openFileInPreview";
 import { canOpenLinksInApp } from "~/browser/browserLinkTarget";
@@ -16,6 +17,9 @@ import { previewEnvironment } from "~/state/preview";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useHtmlRenderTheme } from "~/hooks/useHtmlRenderTheme";
 import { localEnvironmentIdAtom } from "~/state/primaryEnvironment";
+
+// T3 Code hands a module over as a namespace; t3-forge's default interop nests one more namespace level.
+const ChatMarkdown: any = (ChatMarkdownModule as any).default?.default ?? (ChatMarkdownModule as any).default ?? ChatMarkdownModule;
 
 import { makeView } from "./view.js";
 import { setLanguageSource } from "./words.js";
@@ -274,6 +278,78 @@ function createVisualStore() {
   };
 }
 
+/** Plain text shown for the instant before T3's Markdown portal takes the slot. */
+function plainMarkdown(text: string): string {
+  return String(text ?? "")
+    .replace(/^```[^\n]*\n?/gm, "").replace(/```/g, "")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/[*_~]{1,3}/g, "")
+    .replace(/^\s{0,3}(#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s?)/gm, "")
+    .trim();
+}
+
+// Slots whose text is rendered by T3 Code's own ChatMarkdown component.
+function createMarkdownStore() {
+  const slots = new Map<HTMLElement, { text: string; inline: boolean }>(), keys = new Map<HTMLElement, string>();
+  const listeners = new Set<() => void>();
+  let version = 0, queued = false;
+  const notify = () => { version++; for (const listener of [...listeners]) listener(); };
+  const schedule = () => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; notify(); });
+  };
+  return {
+    add(el: HTMLElement, text: string, { inline = false }: { inline?: boolean } = {}) {
+      const raw = typeof text === "string" ? text : "";
+      if (!raw) { slots.delete(el); el.replaceChildren(); schedule(); return; }
+      slots.set(el, { text: raw, inline });
+      const fallback = document.createElement("span");
+      fallback.className = "md-fallback";
+      fallback.textContent = plainMarkdown(raw);
+      el.replaceChildren(fallback);
+      schedule();
+    },
+    version: () => version,
+    entries: () => [...slots.entries()].map(([el, item]) => {
+      if (!keys.has(el)) keys.set(el, `md-${Math.random().toString(36).slice(2, 10)}`);
+      return [el, item, keys.get(el)] as const;
+    }),
+    subscribe(cb: () => void) { listeners.add(cb); return () => { listeners.delete(cb); }; },
+    dispose() { slots.clear(); keys.clear(); listeners.clear(); },
+  };
+}
+
+function MarkdownPortal({ el, text, inline, environmentId }: { el: HTMLElement; text: string; inline: boolean; environmentId: any }) {
+  useLayoutEffect(() => {
+    for (const fallback of el.querySelectorAll(":scope > .md-fallback")) fallback.remove();
+  }, [el, text]);
+  return (
+    <ChatMarkdown
+      text={text}
+      cwd={undefined}
+      environmentId={environmentId}
+      lineBreaks
+      parseRawHtml={false}
+      inline={inline}
+      className={inline ? "decisions-md decisions-md-inline" : "decisions-md"}
+    />
+  );
+}
+
+function MarkdownPortals({ store, environmentId }: { store: any; environmentId: any }) {
+  useSyncExternalStore(store.subscribe, store.version, store.version);
+  return (
+    <>
+      {store.entries().map(([el, item, key]: any) =>
+        createPortal(<MarkdownPortal el={el} text={item.text} inline={item.inline} environmentId={environmentId} />, el, key),
+      )}
+    </>
+  );
+}
+
 function VisualsPortals({ store, environmentId }: { store: any; environmentId: any }) {
   useSyncExternalStore(store.subscribe, store.version, store.version);
   if (!environmentId) return null;
@@ -299,6 +375,7 @@ function ownModId(): string {
 function createRuntime(place: string, modId: string, forge: any, mountFn: any, live: { current: any }) {
   const seq = ++createRuntime.counter, idPrefix = `dp${seq}-`;
   const store = createVisualStore();
+  const markdown = createMarkdownStore();
   const part = createPart(modId);
   const contextListeners = new Set<() => void>(), openListeners = new Set<(v: any) => void>(), inputListeners = new Set<() => void>(), localCleanups = new Set<() => void>();
   let opened: any = live.current.props.opened ?? null, disposed = false, started = false;
@@ -336,7 +413,7 @@ function createRuntime(place: string, modId: string, forge: any, mountFn: any, l
     persistPrefix: `${modId}:${place}`,
     io,
     callServer: (name: string, input: unknown) => part.call(name, input),
-    makeView: (name: string) => makeView({ io, visualsStore: store, idPrefix: `${idPrefix}${name}-`, persistKey: `${modId}:${name}`, languageOf: () => live.current.language }),
+    makeView: (name: string) => makeView({ io, visualsStore: store, markdown: (el: HTMLElement, text: string, opts?: any) => markdown.add(el, text, opts), idPrefix: `${idPrefix}${name}-`, persistKey: `${modId}:${name}`, languageOf: () => live.current.language }),
     onState(cb: (s: any) => void) {
       let last: any = null;
       const run = () => { const next = part.state(); if (next && next !== last) { last = next; cb(next); } };
@@ -377,6 +454,7 @@ function createRuntime(place: string, modId: string, forge: any, mountFn: any, l
 
   return {
     store,
+    markdown,
     updateProps(props: any) {
       const nextOpened = props.opened ?? null;
       if (nextOpened && nextOpened !== opened) {
@@ -394,7 +472,7 @@ function createRuntime(place: string, modId: string, forge: any, mountFn: any, l
       started = true;
       return await mountFn(rootEl, bridge, { get input() { return live.current.props.input; }, get opened() { return opened; } });
     },
-    dispose() { disposed = true; for (const remove of localCleanups) remove(); part.dispose(); store.dispose(); contextListeners.clear(); openListeners.clear(); inputListeners.clear(); },
+    dispose() { disposed = true; for (const remove of localCleanups) remove(); part.dispose(); store.dispose(); markdown.dispose(); contextListeners.clear(); openListeners.clear(); inputListeners.clear(); },
   };
 }
 createRuntime.counter = 0;
@@ -505,6 +583,7 @@ function makePlace(forge: any, modId: string, place: string, mountFn?: (root: HT
           />
         ) : null}
         {runtime ? <VisualsPortals store={runtime.store} environmentId={environmentId} /> : null}
+        {runtime ? <MarkdownPortals store={runtime.markdown} environmentId={environmentId} /> : null}
       </>
     );
   };

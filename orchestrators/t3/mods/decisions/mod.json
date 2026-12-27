@@ -2,7 +2,7 @@
   "api": 1,
   "title": "Decisions",
   "icon": "inbox",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "access": "full",
   "main": "main.tsx",
   "forge": ">=0.2",

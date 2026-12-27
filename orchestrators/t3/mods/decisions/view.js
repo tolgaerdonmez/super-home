@@ -22,6 +22,15 @@ export function makeView(env = {}) {
   const explain = (error) => problemTextIn(error, env.languageOf ? languageOf() : undefined);
   const idPrefix = env.idPrefix ?? "";
   const visualsStore = env.visualsStore ?? null;
+  const mark = typeof env.markdown === "function" ? env.markdown : null;
+  /** A slot T3 Code's own ChatMarkdown renders, or plain text in the iframe places. */
+  const mdInto = (element, text, opts = {}) => {
+    if (typeof text !== "string") throw new TypeError("Decision text must be a string");
+    if (mark) mark(element, text, opts);
+    else element.textContent = text;
+    return element;
+  };
+  const md = (tag, className, text, opts = {}) => mdInto(el(tag, className), text, opts);
   const visualFigure = (h, label) => {
     const figure = el("figure", "html-visual"), slot = el("div", "html-slot");
     if (label) figure.dataset.option = label;
@@ -182,25 +191,10 @@ export function makeView(env = {}) {
     box.append(el("span", "", say().notOpened), field, copy);
     return box;
   }
-  /** Text whose web addresses can be opened. */
-  function linked(tag, className, text, id) {
-    const element = el(tag, className);
-    let at = 0;
-    for (const m of text.matchAll(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"'`)\]]+/g)) {
-      const address = m[2] ?? m[0].replace(/[.,;:!?]+$/, ""), name = m[1] ?? address.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
-      const link = Object.assign(button("link", name.length > 48 ? `${name.slice(0, 47)}…` : name, () => open(id, address)), { title: address });
-      link.setAttribute("role", "link");
-      element.append(text.slice(at, m.index), link);
-      at = m.index + (m[2] ? m[0] : address).length;
-    }
-    element.append(text.slice(at));
-    return element;
-  }
-
   function finishedCard({ decision: d, text, before }, stage) {
     const card = el("article", "card done"), about = el("div");
     about.setAttribute("role", "status");
-    about.append(el("b", "", d.question), el("div", "result", text));
+    about.append(mdInto(el("b"), d.question, { inline: true }), mdInto(el("div", "result"), text));
     if (stage) about.append(el("div", "", `${who(d)}: ${stageText(stage)}`));
     if (problems.has(d.id)) about.append(el("p", "notice error problem", problems.get(d.id)));
     card.append(about);
@@ -218,7 +212,7 @@ export function makeView(env = {}) {
       dismiss.setAttribute("aria-controls", `${idPrefix}dismiss-${d.id}`);
       card.append(dismiss);
     }
-    return card;
+    return wireLinks(card, d.id);
   }
   function foldButton(id) {
     const one = button("ghost square tiny fold", null, () => face.fold(id));
@@ -227,13 +221,26 @@ export function makeView(env = {}) {
     one.setAttribute("aria-label", say().fold);
     return one;
   }
+  /** Markdown links open through the mod's own permission, so a refused address can be copied. */
+  function wireLinks(card, id) {
+    card.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      const address = target && card.contains(target) ? target.getAttribute("href") : null;
+      if (!address || !/^https?:\/\//i.test(address)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void open(id, address);
+    }, true);
+    return card;
+  }
+
   /** A kind of card nobody taught this mod: better none than half of it. */
   function strangeCard(d, page) {
     const card = el("article", "card strange");
     if (face.fold) { const top = el("div", "top"); top.append(el("span", "", who(d)), el("span", "space"), foldButton(d.id)); card.append(top); }
-    card.append(el("h3", "", d.question), el("p", "why", say().newKind), button("primary small", say().openPage, () => open(d.id, page)));
+    card.append(md("h3", "", d.question), el("p", "why", say().newKind), button("primary small", say().openPage, () => open(d.id, page)));
     if (unopened.has(d.id)) card.append(addressBox(unopened.get(d.id)));
-    return card;
+    return wireLinks(card, d.id);
   }
 
   /** Its choices may have changed since: a note whose place is gone goes to the words for the whole card. */
@@ -317,14 +324,14 @@ export function makeView(env = {}) {
       days.append(...dayButtons(undefined, (until) => later(until, say().postponed(short(until)))));
       card.append(days);
     }
-    const question = el("h3", "", d.question);
+    const question = md("h3", "", d.question);
     question.id = `${idPrefix}question-${d.id}`;
     // Its row folded it open by the question, so the question folds it again. Marking its words doesn't.
     if (face.fold) question.onclick = () => { if (String(getSelection()) === "") face.fold(d.id); };
     card.setAttribute("aria-labelledby", question.id);
-    card.append(question, linked("p", "why", d.why, d.id));
+    card.append(question, md("p", "why", d.why));
     if (closing === d.id) card.append(closeConfirm(d));
-    if (d.changed) card.append(linked("p", "why", say().again(d.changed), d.id));
+    if (d.changed) card.append(md("p", "why", say().again(d.changed)));
     if (d.files.length > 0) {
       const files = el("div", "files");
       files.append(...d.files.map((name, file) => { const one = button("small", name, () => open(d.id, `${d.page}file/${d.id}/${file}`)); one.setAttribute("role", "link"); return one; }));
@@ -350,15 +357,15 @@ export function makeView(env = {}) {
     const withNote = (one, parts, small) => { const box = el("div", small ? "noted small" : "noted"); box.append(one, ...parts); return box; };
     const optionVisuals = [];
     for (const o of d.options) {
-      const words = [el("span", "label", (d.step && say().step[o.id]) || o.label)], more = [];
+      const words = [mdInto(el("span", "label"), (d.step && say().step[o.id]) || o.label, { inline: true })], more = [];
       if (o.id === d.recommended) words.push(el("span", "badge recommended", say().recommended));
       words.push(el("span", "again", say().pressAgain));
-      if (o.detail) more.push(el("small", "detail", o.detail));
+      if (o.detail) more.push(md("small", "detail", o.detail));
       if (o.image) more.push(picture(d.id, `option/${o.id}`, "", o.label));
       // Pressing the chosen one again sends it, with the note if there is one.
       const one = toPick(o.id, words, more, () => { if (draft(d.id).option === o.id) return face.field ? send.click() : void t3.writingBox.send(); isAsking = false; choose({ option: o.id }); });
       options.append(d.takesNotes ? withNote(one, noteAt(d, o.id, (d.step && say().step[o.id]) || o.label, face.tight, () => choose({})), face.tight) : one);
-      if (visualsStore && o.html) { const wrap = el("div", "opt-vis"); wrap.append(el("div", "opt-name", o.label), visualFigure(o.html, o.label)); optionVisuals.push(wrap); }
+      if (visualsStore && o.html) { const wrap = el("div", "opt-vis"); wrap.append(mdInto(el("div", "opt-name"), o.label, { inline: true }), visualFigure(o.html, o.label)); optionVisuals.push(wrap); }
     }
     if (d.step) {
       const own = toPick(null, [el("span", "label", say().onDay)], [el("small", "detail", say().onDayDetail)], toggleDays);
@@ -380,7 +387,7 @@ export function makeView(env = {}) {
     /** One row per choice the agent made: its own is selected, the reader changes what they dislike. */
     const shown = [];
     for (const item of d.review ?? []) {
-      const row = el("div", "item"), choices = el("div", "cards"), fields = [], name = el("div", "asked", item.question);
+      const row = el("div", "item"), choices = el("div", "cards"), fields = [], name = md("div", "asked", item.question);
       name.id = `${idPrefix}item-${d.id}-${item.id}`;
       name.append(el("span", "changed", say().changed));
       choices.setAttribute("role", "group");
@@ -392,12 +399,12 @@ export function makeView(env = {}) {
         });
         choice.dataset.id = o.id;
         if (o.image) choice.append(picture(d.id, `item/${item.id}/${o.id}`, "", `${item.question} ${o.label}`));
-        choice.append(el("span", "label", o.label));
-        if (o.detail) choice.append(el("small", "detail", o.detail));
+        choice.append(mdInto(el("span", "label"), o.label, { inline: true }));
+        if (o.detail) choice.append(md("small", "detail", o.detail));
         if (!d.takesNotes) { choices.append(choice); continue; }
         const [toggle, field] = noteAt(d, `${item.id}.${o.id}`, `${item.question} ${o.label}`, true, () => choose({})), label = el("label", "note-for");
         choices.append(withNote(choice, [toggle], true));
-        label.append(el("span", "", o.label), field);
+        label.append(mdInto(el("span"), o.label, { inline: true }), field);
         fields.push(label);
       }
       shown.push(() => {
@@ -410,7 +417,7 @@ export function makeView(env = {}) {
       card.append(row);
     }
 
-    for (const line of d.thread) card.append(linked("div", `line ${line.from}`, line.text, d.id));
+    for (const line of d.thread) card.append(md("div", `line ${line.from}`, line.text));
     if (d.thread.at(-1)?.from === "user") card.append(el("div", "why", `${who(d)}: ${stageText(d.progress)}. ${say().replyHere}`));
 
     const words = Object.assign(el("textarea", "words"), { id: `${idPrefix}words-${d.id}`, rows: 1, value: draft(d.id).words, placeholder: d.options.length > 0 || d.review ? say().note : say().write });
@@ -476,7 +483,7 @@ export function makeView(env = {}) {
     }
     if (unopened.has(d.id)) card.append(addressBox(unopened.get(d.id)));
     if (problems.has(d.id)) { const problem = el("p", "notice error problem", problems.get(d.id)); problem.setAttribute("role", "alert"); card.append(problem); }
-    return card;
+    return wireLinks(card, d.id);
   }
 
   /** A card whose fields are not as they should be must not take the others away. */
@@ -507,7 +514,7 @@ export function makeView(env = {}) {
       if (refocusId) { const next = document.getElementById(refocusId); if (next instanceof HTMLTextAreaElement && next !== active && next.isConnected) { next.focus({ preventScroll: true }); const end = next.value.length; next.setSelectionRange(end, end); } }
   }
 
-  return { cardOf, face, onChange, put, reopened, finishedOnes, inOrder, placeIn, isBegun, answerOf, enlarge, pictureAt, who, say, icon, button, el, day, short, stageText };
+  return { cardOf, face, onChange, put, reopened, finishedOnes, inOrder, placeIn, isBegun, answerOf, enlarge, pictureAt, who, say, icon, button, el, day, short, stageText, mdInto };
 }
 
 const defaultView = makeView({ io: globalThis.t3 ?? null, visualsStore: null });

@@ -14,7 +14,7 @@ body.alone { padding: 0; }
 .top .ghost { margin-right: -.375rem; }
 .soon { color: var(--warning-foreground); }
 h3 { margin: .125rem 0 .25rem; overflow-wrap: anywhere; }
-.why { color: var(--muted-foreground); white-space: pre-line; overflow-wrap: anywhere; }
+.why { color: var(--muted-foreground); overflow-wrap: anywhere; }
 .why + .why { margin-top: .25rem; }
 .link { color: inherit; font-weight: 400; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); overflow-wrap: anywhere; }
 .link:hover { color: var(--foreground); text-decoration-color: currentColor; }
@@ -42,7 +42,7 @@ img { margin-top: .5rem; border: 1px solid var(--border); border-radius: var(--r
 .cards { margin-top: .375rem; }
 .choice img { max-height: 17.5rem; margin: 0 0 .375rem; }
 
-.line { margin-top: .5rem; white-space: pre-line; overflow-wrap: anywhere; }
+.line { margin-top: .5rem; overflow-wrap: anywhere; }
 .line.user { max-width: 85%; margin-left: auto; width: fit-content; padding: .5rem .75rem; border-radius: var(--radius-large); background: var(--message-surface); }
 .box { display: flex; align-items: end; gap: .375rem; margin-top: .75rem; }
 .box textarea { flex: 1; resize: none; }
@@ -125,3 +125,27 @@ textarea.note { resize: none; }
 .option-visuals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; margin: 6px 0 4px; }
 .option-visuals .html-visual { margin: 0; }
 .opt-vis .opt-name { padding: 2px 2px 4px; font-size: 12px; font-weight: 600; color: var(--foreground); }
+
+/* Markdown in cards, rendered by T3 Code's own ChatMarkdown component. */
+.chat-markdown { font-size: inherit; line-height: inherit; color: inherit; font-weight: inherit; }
+.chat-markdown > :first-child { margin-top: 0; }
+.chat-markdown > :last-child { margin-bottom: 0; }
+.chat-markdown p, .chat-markdown ul, .chat-markdown ol, .chat-markdown blockquote, .chat-markdown pre, .chat-markdown .chat-markdown-table-container { margin: .4rem 0; }
+.chat-markdown :is(h1, h2, h3, h4, h5, h6) { margin: .6rem 0 .3rem; font-size: 1em; line-height: 1.35; font-weight: 600; color: inherit; }
+.chat-markdown :is(ul, ol) { padding-inline-start: 1.25rem; }
+.chat-markdown li + li { margin-top: .15rem; }
+.chat-markdown pre { padding: .5rem .625rem; overflow-x: auto; border: 1px solid var(--input); border-radius: var(--radius); background: var(--code-background, color-mix(in srgb, var(--foreground) 6%, transparent)); font-size: .8125rem; line-height: 1.25rem; }
+.chat-markdown code { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); }
+.chat-markdown :not(pre) > code { padding: 0 .2em; border-radius: .25rem; background: color-mix(in srgb, var(--foreground) 8%, transparent); font-size: .92em; }
+.chat-markdown blockquote { padding-left: .625rem; border-left: 2px solid var(--border); color: var(--muted-foreground); }
+.chat-markdown hr { margin: .6rem 0; border: 0; border-top: 1px solid var(--border); }
+.chat-markdown a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); overflow-wrap: anywhere; }
+.chat-markdown a:hover { text-decoration-color: currentColor; }
+.chat-markdown img { max-width: 100%; max-height: 280px; border: 1px solid var(--border); border-radius: var(--radius); }
+.chat-markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.chat-markdown :is(th, td) { padding: .2rem .4rem; border: 1px solid var(--border); text-align: start; }
+.label .chat-markdown, .opt-name .chat-markdown, .ask .question .chat-markdown, #list .asked .chat-markdown, .note-for > span .chat-markdown, .done b .chat-markdown { display: inline; }
+.label .chat-markdown > *, .opt-name .chat-markdown > *, .ask .question .chat-markdown > *, #list .asked .chat-markdown > *, .note-for > span .chat-markdown > *, .done b .chat-markdown > * { display: inline; margin: 0; padding: 0; font-size: inherit; line-height: inherit; font-weight: inherit; }
+.label .chat-markdown :is(ul, ol), .opt-name .chat-markdown :is(ul, ol), .ask .question .chat-markdown :is(ul, ol), #list .asked .chat-markdown :is(ul, ol) { list-style: none; }
+.ask .question a, #list .asked a { pointer-events: none; }
+.detail .chat-markdown, .asked .chat-markdown, .result .chat-markdown, .why .chat-markdown, .line .chat-markdown { font-size: inherit; line-height: inherit; color: inherit; }

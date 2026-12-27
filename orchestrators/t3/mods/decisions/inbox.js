@@ -5,7 +5,7 @@ const INBOX_MARKUP = "<p id=\"notice\" class=\"notice warning problem\" role=\"a
 export function mountInbox(root, bridge) {
   root.innerHTML = INBOX_MARKUP;
   const view = bridge.makeView("panel");
-  const { button, cardOf, day, el, face, finishedOnes, icon, inOrder, isBegun, onChange, placeIn, put, reopened, say, short, who } = view;
+  const { button, cardOf, day, el, face, finishedOnes, icon, inOrder, isBegun, mdInto, onChange, placeIn, put, reopened, say, short, who } = view;
   /** A phone, upright or on its side, held in the hand: there one superagent's decisions lie on a pile. */
   const isPhone = matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)");
   const deck = makeDeck({ box: root.querySelector("#deck"), toList: () => deal(false), right: "send", view, leave: () => bridge.close() });
@@ -54,7 +54,7 @@ export function mountInbox(root, bridge) {
         d.urgent && el("b", "soon", say().urgent), d.due && el("span", day(d.due) - Date.now() < 3 * DAY ? "soon" : "", short(d.due)), el("span", "", who(d)), place && el("span", "", place),
         d.thread?.at?.(-1)?.from === "agent" && el("span", "new", say().replied), isBegun(d.id) && el("span", "new", say().begun),
       ].filter(Boolean));
-      about.append(el("span", "question", d.question), more);
+      about.append(mdInto(el("span", "question"), d.question, { inline: true }), more);
       row.append(about, icon("chevron-down"));
       if (had) queueMicrotask(() => row.focus({ preventScroll: true }));
     }

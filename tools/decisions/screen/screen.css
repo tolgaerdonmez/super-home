@@ -31,7 +31,7 @@ main { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
 .button:hover { background: var(--hover); color: var(--foreground); }
 .top .actions { display: flex; align-items: center; gap: 2px; margin-right: -9px; }
 h3 { font-size: 15px; line-height: 22px; font-weight: 600; margin: 2px 0 4px; text-wrap: pretty; overflow-wrap: anywhere; }
-.why { margin: 0; color: var(--muted); text-wrap: pretty; white-space: pre-line; overflow-wrap: anywhere; }
+.why { margin: 0; color: var(--muted); text-wrap: pretty; overflow-wrap: anywhere; }
 .changed, .also { margin-top: 6px; }
 .also + .also { margin-top: 0; }
 .images { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -100,7 +100,7 @@ textarea.note:focus { border-color: var(--ring); }
 .card > .go { display: block; margin: 10px 0 0 auto; padding: 0 14px; height: 32px; background: var(--primary); color: var(--primary-text); }
 
 .talk { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-.line { white-space: pre-line; overflow-wrap: anywhere; }
+.line { overflow-wrap: anywhere; }
 .line.user { align-self: flex-end; max-width: 85%; background: var(--bubble); color: var(--bubble-text); border-radius: 12px; padding: 7px 12px; }
 .waiting { color: var(--muted); font-size: 13px; }
 
@@ -205,6 +205,29 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .large .spot textarea::placeholder { color: rgb(255 255 255 / .6); }
 .large .spot button { width: auto; padding: 0 16px; border-radius: 22px; font-size: 14px; font-weight: 500; }
 .large .spot .add { background: #fff; color: #111; }
+
+/* Markdown in decision text. */
+h3 > :first-child, .why > :first-child, .asked > :first-child, .result > :first-child, .line > :first-child { margin-top: 0; }
+h3 > :last-child, .why > :last-child, .asked > :last-child, .result > :last-child, .line > :last-child { margin-bottom: 0; }
+h3 p, .why p, .asked p, .result p, .line p, .option .detail p, .choice .detail p { margin: 0; }
+h3 p + p, .why p + p, .asked p + p, .result p + p, .line p + p { margin-top: 6px; }
+.why :is(ul, ol), .asked :is(ul, ol), .result :is(ul, ol), .line :is(ul, ol), h3 :is(ul, ol) { margin: 4px 0; padding-left: 20px; }
+.why :is(h1, h2, h3, h4, h5, h6), .asked :is(h1, h2, h3, h4, h5, h6), .result h1, .result h2, .result h3, .line :is(h1, h2, h3, h4, h5, h6) { margin: 8px 0 4px; font-size: 1em; font-weight: 600; line-height: 1.35; }
+h3 h1, h3 h2, h3 h3, h3 h4, h3 h5, h3 h6 { margin: 4px 0; font-size: 1em; line-height: inherit; }
+.why code, .asked code, .result code, .line code, h3 code, .option .label code, .choice .label code, .option .detail code, .choice .detail code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; background: var(--fill); padding: 0 3px; border-radius: 4px; }
+.why pre, .asked pre, .result pre, .line pre, h3 pre { margin: 6px 0; padding: 8px 10px; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--fill); font-size: 12px; line-height: 16px; }
+.why pre code, .asked pre code, .result pre code, .line pre code, h3 pre code { padding: 0; background: none; font-size: inherit; }
+.why blockquote, .asked blockquote, .result blockquote, .line blockquote { margin: 6px 0; padding-left: 10px; border-left: 2px solid var(--border); color: var(--muted); }
+.why hr, .asked hr, .result hr, .line hr { border: 0; border-top: 1px solid var(--border); margin: 10px 0; }
+.md-table { margin: 6px 0; overflow-x: auto; }
+.md-table table { border-collapse: collapse; }
+.md-table th, .md-table td { border: 1px solid var(--border); padding: 3px 6px; text-align: start; }
+.md-image { color: var(--muted); }
+.option .label p, .option .label ul, .option .label ol, .option .label h1, .option .label h2, .option .label h3, .choice .label p, .choice .label ul, .choice .label ol, .choice .label h1, .choice .label h2, .choice .label h3, .note-for > span p, .note-for > span ul, .note-for > span ol, .done b p { display: inline; margin: 0; padding-left: 0; font-size: inherit; line-height: inherit; font-weight: inherit; }
+.option .label :is(ul, ol), .choice .label :is(ul, ol) { list-style: none; }
+.option .detail, .choice .detail { display: block; }
+.option .detail > :first-child, .choice .detail > :first-child { margin-top: 0; }
+.option .detail > :last-child, .choice .detail > :last-child { margin-bottom: 0; }
 
 /* HTML visuals are interactive in T3 Code's own HtmlRenderFrame; the phone page offers caption and a scriptless static tab. */
 .html-notes { display: grid; gap: 8px; margin: 10px 0 4px; }

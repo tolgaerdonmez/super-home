@@ -1,4 +1,5 @@
 // The decision page: one card per decision, answered on the card itself. It asks the server every few seconds for news.
+import { markdownText, renderMarkdown } from "./markdown.js";
 const $ = (selector, within = document) => within.querySelector(selector);
 const el = (tag, className, text) => {
   const e = document.createElement(tag);
@@ -7,20 +8,12 @@ const el = (tag, className, text) => {
   return e;
 };
 const button = (className, text, onclick) => Object.assign(el("button", className, text), { type: "button", onclick });
-
-/** Text whose web addresses can be opened. */
-function linked(tag, className, text) {
+/** A safe Markdown HTML element; plain text keeps its line breaks. */
+const md = (tag, className, text, inline = false) => {
   const e = el(tag, className);
-  let at = 0;
-  for (const m of text.matchAll(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>"'`)\]]+/g)) {
-    const address = m[2] ?? m[0].replace(/[.,;:!?]+$/, "");
-    const name = m[1] ?? address.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
-    e.append(text.slice(at, m.index), Object.assign(el("a", "", name.length > 48 ? `${name.slice(0, 47)}…` : name), { href: address, target: "_blank", rel: "noreferrer" }));
-    at = m.index + (m[2] ? m[0] : address).length;
-  }
-  e.append(text.slice(at));
+  e.innerHTML = renderMarkdown(text, { inline });
   return e;
-}
+};
 
 /** A picture on a card. A press shows it large and chooses nothing. `name`: what stands beside it then. */
 function picture(src, alt, name = alt) {
@@ -300,7 +293,7 @@ const agentsOf = (d) => [d, ...(d.joined ?? [])].map((x) => x.agent);
 function finishedCard(id, { decision, text, draft: before }) {
   const card = el("article", "card done"), about = el("div");
   about.setAttribute("role", "status");
-  about.append(el("b", "", decision.question), el("div", "result", text));
+  about.append(md("b", "", decision.question, true), md("div", "result", text));
   if (answered[id]) about.append(el("div", "", `${who(decision)}: ${STAGES[answered[id]]}`));
   if (problems.has(id)) about.append(el("p", "problem", problems.get(id)));
   card.append(about);
@@ -315,7 +308,7 @@ function noteAt(d, place, about, changed, small = false) {
   const key = `${d.id} ${place}`, value = draft(d.id).notes?.[place] ?? "";
   const field = Object.assign(el("textarea", "note"), { rows: 1, value, placeholder: "Notun" });
   const holder = small ? el("label", "note-for") : field;
-  if (small) holder.append(el("span", "", about), field);
+  if (small) holder.append(md("span", "", about, true), field);
   field.dataset.place = place;
   field.setAttribute("aria-label", `Not: ${about}`);
   const toggle = button(small ? "pen" : "pen named", null, () => {
@@ -386,10 +379,10 @@ function openCard(d, place) {
   closeToggle.setAttribute("aria-controls", `close-${d.id}`);
   actions.append(closeToggle, postpone);
 
-  const question = el("h3", "", d.question);
+  const question = md("h3", "", d.question);
   question.id = `q-${d.id}`;
   card.setAttribute("aria-labelledby", question.id);
-  card.append(top, question, linked("p", "why", d.why));
+  card.append(top, question, md("p", "why", d.why));
   if (closing === d.id) {
     const confirm = el("div", "close-confirm");
     confirm.id = `close-${d.id}`;
@@ -416,8 +409,8 @@ function openCard(d, place) {
     confirm.append(el("p", "", "Agent'a bir şey gönderilmez; kart kapanır."), note, row);
     card.append(confirm);
   }
-  if (d.joined.length) card.append(...d.joined.map((x) => linked("p", "why also", `${one(x)}: ${x.why}`)));
-  if (d.changed) card.append(linked("p", "why changed", `Yeniden soruluyor, çünkü: ${d.changed}`));
+  if (d.joined.length) card.append(...d.joined.map((x) => md("p", "why also", `${one(x)}: ${x.why}`)));
+  if (d.changed) card.append(md("p", "why changed", `Yeniden soruluyor, çünkü: ${d.changed}`));
   if (d.files.length) {
     const files = el("div", "files");
     files.append(...d.files.map((name, i) => Object.assign(el("a", "", name), { href: `/file/${d.id}/${i}`, target: "_blank", rel: "noreferrer" })));
@@ -456,10 +449,10 @@ function openCard(d, place) {
       });
       option.dataset.id = o.id;
       const text = el("span", "text");
-      text.append(el("span", "label", o.label));
+      text.append(md("span", "label", o.label, true));
       if (o.id === d.recommended) text.append(el("span", "recommended", "Önerilen"));
       text.append(el("span", "again", "Göndermek için yeniden bas"));
-      if (o.detail) text.append(el("span", "detail", o.detail));
+      if (o.detail) text.append(md("span", "detail", o.detail));
       if (o.html) text.append(el("span", "html-option-caption", o.html.caption || o.html.title));
       if (o.image) text.append(picture(`/image/${d.id}/option/${o.id}`, "", o.label));
       option.append(el("span", "radio"), text);
@@ -492,7 +485,7 @@ function openCard(d, place) {
   if (d.review) {
     const list = el("div", "review");
     for (const item of d.review) {
-      const row = el("div", "item"), choices = el("div", "choices"), name = el("div", "asked", item.question);
+      const row = el("div", "item"), choices = el("div", "choices"), name = md("div", "asked", item.question);
       name.id = `i-${d.id}-${item.id}`;
       choices.setAttribute("role", "group");
       choices.setAttribute("aria-labelledby", name.id);
@@ -507,8 +500,8 @@ function openCard(d, place) {
         });
         choice.dataset.id = o.id;
         if (o.image) choice.append(picture(`/image/${d.id}/item/${item.id}/${o.id}`, "", `${item.question} ${o.label}`));
-        choice.append(el("span", "label", o.label));
-        if (o.detail) choice.append(el("span", "detail", o.detail));
+        choice.append(md("span", "label", o.label, true));
+        if (o.detail) choice.append(md("span", "detail", o.detail));
         if (o.html) choice.append(el("span", "html-option-caption", o.html.caption || o.html.title));
         if (!takesNotes) { choices.append(choice); continue; }
         const { toggle, field } = noteAt(d, `${item.id}.${o.id}`, o.label, mark, true), pair = el("div", "pair");
@@ -525,7 +518,7 @@ function openCard(d, place) {
   }
   if (d.thread.length) {
     const talk = el("div", "talk");
-    talk.append(...d.thread.map((line) => linked("div", `line ${line.from}`, line.text)));
+    talk.append(...d.thread.map((line) => md("div", `line ${line.from}`, line.text)));
     if (d.thread.at(-1).from === "user") talk.append(el("div", "waiting", `${one(d)}: ${STAGES[d.progress]}. Cevabı burada çıkar.`));
     card.append(talk);
   }
@@ -589,8 +582,8 @@ function drawBar() {
   const takeBack = !answering && end && answered[sent] === "soon" ? cards.get(sent)?.element.querySelector("button") : null;
   bar.hidden = !answering && !takeBack;
   if (bar.hidden) return;
-  const what = answering ? (d.review ? send.textContent : [d.options.find((o) => o.id === option)?.label, count && `${count} not`, text.trim()].filter(Boolean).join(", ")) : end.text;
-  const about = answering ? problems.get(d.id) ?? d.question : end.decision.question, from = JSON.stringify([touched, sent, Boolean(answering), what, about]);
+  const what = answering ? (d.review ? send.textContent : [d.options.find((o) => o.id === option)?.label, count && `${count} not`, text.trim()].filter(Boolean).map(markdownText).join(", ")) : markdownText(end.text);
+  const about = answering ? problems.get(d.id) ?? markdownText(d.question) : markdownText(end.decision.question), from = JSON.stringify([touched, sent, Boolean(answering), what, about]);
   if (bar.dataset.from === from) return;
   bar.dataset.from = from;
   const words = el("div", "what");

@@ -143,6 +143,7 @@ export function serve({ store = new Store(), port = PORT, theme = themeCss, runt
           case "/": return send(Bun.file(path.join(here, "index.html")), "text/html; charset=utf-8");
           case "/screen.css": return send(Bun.file(path.join(here, "screen.css")), "text/css");
           case "/screen.js": return send(Bun.file(path.join(here, "screen.js")), "text/javascript");
+          case "/markdown.js": return send(Bun.file(path.join(here, "markdown.js")), "text/javascript");
           case "/icon.png": return send(Bun.file(path.join(here, "icon.png")), "image/png");
           case "/theme.css": return send(theme(), "text/css");
           case "/api/state": return json(state());

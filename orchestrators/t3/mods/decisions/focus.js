@@ -5,7 +5,7 @@ export const FOCUS_MARKUP = "<nav id=\"filters\">\n  <div id=\"agents\" class=\"
 export function mountFocus(root, bridge) {
   root.innerHTML = FOCUS_MARKUP;
   const view = bridge.makeView("modal");
-  const { icon, button, cardOf, el, enlarge, face, finishedOnes, inOrder, onChange, placeIn, put, reopened, say, who } = view;
+  const { icon, button, cardOf, el, enlarge, face, finishedOnes, inOrder, mdInto, onChange, placeIn, put, reopened, say, who } = view;
   const WORDS = {
     en: { title: "Decisions", all: "Show all", done: "All done", none: "Nothing is waiting for you.", sent: (n) => `${n} ${n === 1 ? "decision" : "decisions"} settled just now.`, close: "Close", list: "List", waiting: (n) => `${n} waiting`, choose: "Choose", send: "Send", move: "Previous, next", later: "Postpone", note: "Note", enlarge: "Large", day: "Choose a day", lookName: "Look", looks: { list: "List", single: "One decision", stage: "Large picture" }, noDate: "no date" },
     tr: { title: "Kararlar", all: "Tümünü göster", done: "Hepsi bu kadar", none: "Seni bekleyen karar yok.", sent: (n) => `Az önce ${n} karar tamamlandı.`, close: "Kapat", list: "Liste", waiting: (n) => `${n} bekliyor`, choose: "Seç", send: "Gönder", move: "Önceki, sonraki", later: "Ertele", note: "Not yaz", enlarge: "Büyüt", day: "Gün seç", lookName: "Görünüm", looks: { list: "Liste solda", single: "Tek karar", stage: "Büyük resim" }, noDate: "tarihsiz" },
@@ -156,7 +156,7 @@ export function mountFocus(root, bridge) {
       if (row !== old) {
         const when = [d.urgent ? say().urgent : "", d.due ? new Date(`${d.due}T12:00:00`).toLocaleDateString(say().locale, { day: "numeric", month: "long" }) : d.urgent ? "" : t().noDate].filter(Boolean).join(" · ");
         const one = button("row", null, () => go(d.id)), text = el("span");
-        text.append(el("span", "asked", d.question), el("small", "", when));
+        text.append(mdInto(el("span", "asked"), d.question, { inline: true }), el("small", "", when));
         one.append(icon(isDone(d) ? "circle-check" : d.urgent ? "circle-alert" : "circle"), text);
         row.append(one);
         row.className = [isDone(d) ? "done" : "", d.urgent ? "urgent" : ""].join(" ");

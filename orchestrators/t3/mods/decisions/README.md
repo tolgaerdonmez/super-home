@@ -102,3 +102,7 @@ MIT — see [LICENSE](../../../../LICENSE).
 Decisions now has `"access": "full"` (`main.tsx`): `card`, `panel`, `page` and `modal` render inside T3 Code's page as native DOM so HTML visuals are rendered by T3 Code's own `HtmlRenderFrame` directly. `line` stays `line.html` (sandboxed). Cards, options, notes, Kapat/Dismiss and keyboard handling reuse `view.js`/`inbox.js`/`focus.js` (per-place instances with portals into `.html-slot` slots, no custom iframe/height/theme protocol).
 
 Needs page modules `HtmlRenderFrame` and `ExpandedImageDialog` — a normal `t3-forge update` page build picks them up through `extrasOf` and reloads T3's window once. Standalone phone page gets caption + scriptless static copy + Open-in-T3 link.
+
+## 2.1.0: Markdown in decision text
+
+Question, why, option labels/details, review items, notes and thread messages render Markdown in all full-access places (`card`, `panel`, `page`, `modal`) through T3 Code's own `ChatMarkdown` component. Stored records and `decisions show` stay raw Markdown text; plain-text cards keep their line breaks, raw HTML is shown as text, and links keep T3's safe link handling. Needs page module `~/components/ChatMarkdown` — a normal `t3-forge update` page build picks it up through `extrasOf` and reloads T3's window once. The standalone phone page uses a small safe renderer (`tools/decisions/screen/markdown.js`): escaped text, no raw HTML or remote images, and only http(s)/mailto/tel links. `line` stays a plain sandboxed preview.
