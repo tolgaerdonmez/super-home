@@ -20,7 +20,7 @@ const hash = (text: string) => createHash("sha256").update(text).digest("hex").s
 
 /** Changes when the page's own code changes, so the button can replace an old server. */
 export function codeVersion(): string {
-  const files = [...fs.readdirSync(here).sort().map((f) => path.join(here, f)), ...["../store.ts", "../deliver.ts", "../spots.ts", "../../../orchestrators/orchestrator.ts", "../../../orchestrators/t3/orchestrator.ts"].map((f) => path.join(here, f))];
+  const files = [...fs.readdirSync(here).sort().map((f) => path.join(here, f)), ...["../store.ts", "../deliver.ts", "../spots.ts", "../../../orchestrators/orchestrator.ts", "../../../orchestrators/t3/orchestrator.ts", "../../../orchestrators/t3workflow/orchestrator.ts"].map((f) => path.join(here, f))];
   return hash(files.map((f) => fs.readFileSync(f, "utf8")).join("\0"));
 }
 

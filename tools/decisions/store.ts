@@ -70,6 +70,13 @@ const text = (x: unknown): x is string => typeof x === "string";
 const isList = (x: unknown, each: (one: any) => boolean) => Array.isArray(x) && x.every((one) => one !== null && each(one));
 const isPercent = (x: unknown) => typeof x === "number" && x >= 0 && x <= 100;
 const isTexts = (x: unknown) => x === undefined || (typeof x === "object" && x !== null && !Array.isArray(x) && Object.values(x).every(text));
+export const WORKFLOW_PART = /^[A-Za-z0-9][A-Za-z0-9._:@/-]*$/;
+export const isWorkflowPart = (x: unknown): x is string => typeof x === "string" && x.length > 0 && x.length <= 200 && !x.includes("\n") && WORKFLOW_PART.test(x);
+const isWorkflowAddress = (x: unknown): x is { run: string; wait: string } => {
+  if (x === null || typeof x !== "object" || Array.isArray(x)) return false;
+  const keys = Object.keys(x);
+  return keys.length === 2 && keys.includes("run") && keys.includes("wait") && isWorkflowPart((x as Record<string, unknown>).run) && isWorkflowPart((x as Record<string, unknown>).wait);
+};
 export const HTML_VISUAL_LIMITS = { card: 4, reviewItems: 8, title: 200, caption: 200, minHeight: 80, maxHeight: 2000 } as const;
 export const HTML_ATTACHMENT_RE = /^decision-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-html$/;
 /** T3's attachments folder (override in tests with DECISIONS_T3_ATTACHMENTS_DIR). */
@@ -104,7 +111,7 @@ function wrongPart(d: Decision): string | undefined {
     joins: d.joins === undefined || (d.joins !== null && text(d.joins.id) && text(d.joins.why)),
     dismissed: d.dismissed === undefined || (d.dismissed !== null && text(d.dismissed.when) && (d.dismissed.why === undefined || text(d.dismissed.why))),
     was: d.was === undefined || text(d.was),
-    asker: d.asker === undefined || (d.asker !== null && text(d.asker.runtime) && typeof d.asker.address === "object" && d.asker.address !== null),
+    asker: d.asker === undefined || (d.asker !== null && text(d.asker.runtime) && typeof d.asker.address === "object" && d.asker.address !== null && (d.asker.runtime !== "t3workflow" || isWorkflowAddress(d.asker.address))),
   };
   return Object.keys(parts).find((name) => !parts[name]);
 }
@@ -267,6 +274,7 @@ export class Store {
   /** Who asked, when it was not the superagent itself: usually one of its workers. */
   askedByOther(d: Decision): Asker | null {
     if (!d.asker) return null;
+    if (d.asker.runtime === "t3workflow") return d.asker;
     const { active, retired = [] } = this.threads(d.agent), id = `t3:${d.asker.address.thread}`;
     return d.asker.runtime === "t3code" && (active?.id === id || retired.includes(id)) ? null : d.asker;
   }
@@ -419,6 +427,7 @@ export class Store {
       if (problem && !wrong.includes(problem)) wrong.push(problem);
     }
     if ([...d.options, ...inItems].some((o) => /https?:\/\//.test(o.label + (o.detail ?? "")))) wrong.push("a link inside an option cannot be opened; put it into --why");
+    if (d.asker?.runtime === "t3workflow" && !isWorkflowAddress(d.asker.address)) wrong.push("--workflow-run and --workflow-wait are required together, each 1 to 200 characters of ASCII letters, digits or ._:@/-");
     if (wrong.length) throw new Refused(`Not saved: ${wrong.join("; ")}`);
   }
 
@@ -540,6 +549,8 @@ export class Store {
     return this.locked(() => {
       const all = this.everyone(id), acted = all[0].answer && all.find((d) => d.applied);
       if (acted) throw new Refused(`'${acted.id}' is applied: ${acted.applied!.result}`, ["Nothing can be taken back once one of those who waited has acted on it"]);
+      const heard = all.find((d) => d.asker?.runtime === "t3workflow" && d.answer && d.heard && d.heard.until >= d.answer.when);
+      if (heard) throw new Refused(`'${heard.id}' was already heard by the workflow; an answer it has been told cannot be taken back`);
       for (const one of all.filter((d) => !d.applied || d === all[0])) this.edit(one.id, ["answered", "later"], (d) => {
         if (d.answer && d.heard && d.heard.until >= d.answer.when) d.takenBack = new Date().toISOString();
         delete d.answer;
@@ -608,6 +619,20 @@ export class Store {
     });
   }
 
+  withdrawRun(run: string, reason: string) {
+    if (!isWorkflowPart(run)) throw new Refused("--run must be 1 to 200 characters of ASCII letters, digits or ._:@/-");
+    if (!reason.trim()) throw new Refused("--reason is empty: say why the user no longer has to decide");
+    return this.locked(() => {
+      const reasonText = reason.trim(), when = new Date().toISOString();
+      const found = this.read().decisions.filter((d) => d.asker?.runtime === "t3workflow" && d.asker.address.run === run && ["open", "later"].includes(stateOf(d)));
+      for (const d of found) {
+        d.withdrawn = { reason: reasonText, when };
+        this.write(d);
+      }
+      return found.map((d) => d.id);
+    });
+  }
+
   /**
    * The user closes a card without answering: no agent is messaged or woken, and the record stays for audit.
    * Joined copies close with it; nobody takes the card over as on `withdraw`.
@@ -643,7 +668,7 @@ export class Store {
     const dismissed = new Set(mine.filter((d) => stateOf(d) === "dismissed").map((d) => d.task));
     const missing = [...tasks].filter(([task, waits]) => waits && !pending.some((d) => d.task === task) && !dismissed.has(task)).map(([task]) => task);
     // What a worker asked is the worker's to carry out, unless it is gone and the news came here instead.
-    const own = (d: Decision) => !this.askedByOther(d) || Boolean(d.heard?.boss);
+    const own = (d: Decision) => d.asker?.runtime !== "t3workflow" && (!this.askedByOther(d) || Boolean(d.heard?.boss));
     const answered = mine.filter((d) => stateOf(d) === "answered" && own(d));
     const asked = pending.filter((d) => owesReply(d) && own(d));
     const old = (when?: string) => Boolean(when) && Date.now() - Date.parse(when!) > PATIENCE;

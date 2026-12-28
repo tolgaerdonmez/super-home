@@ -13,6 +13,20 @@ type Target = { to: Asker; boss: boolean; instead: boolean; presence: Presence }
 export const sameAddress = (a?: Asker | null, b?: Asker | null) =>
   Boolean(a && b) && a!.runtime === b!.runtime && JSON.stringify(a!.address) === JSON.stringify(b!.address);
 
+const workflowNews = (d: Decision) => Boolean(d.answer && !d.applied && !d.withdrawn && !d.dismissed && d.answer.when > (d.heard?.until ?? ""));
+export function signalOf(d: Decision): string {
+  const answer = d.answer!;
+  return JSON.stringify({
+    id: d.id,
+    option: answer.option ?? null,
+    words: answer.words ?? "",
+    notes: answer.notes ?? {},
+    picks: answer.picks ?? {},
+    spots: (answer.spots ?? []).map(({ picture, x, y, text }) => ({ picture, x, y, text })),
+    when: answer.when,
+  });
+}
+
 type News = { d: Decision; at: string };
 /** When the news for one agent goes. All of it goes at once, because answers given one after the other often belong together. */
 function goesAt(items: News[], more: boolean): number {
@@ -30,6 +44,7 @@ export function secondsLeft(store: Store, decisions: Decision[], now = Date.now(
   for (const d of decisions) {
     const at = unheard(d), to = at && (store.askedByOther(d) ?? store.boss(d.agent));
     if (!at || !to) continue;
+    if (to.runtime === "t3workflow" && !workflowNews(d)) continue;
     const key = JSON.stringify(to);
     if (!groups.has(key)) groups.set(key, { to, items: [] });
     groups.get(key)!.items.push({ d, at });
@@ -69,7 +84,7 @@ export class Courier {
     const other = this.store.askedByOther(d);
     if (other) {
       const presence = await ask(other);
-      if (presence !== "closed") return { to: other, boss: false, instead: false, presence };
+      if (other.runtime === "t3workflow" || presence !== "closed") return { to: other, boss: false, instead: false, presence };
     }
     if (!boss) return null;
     const presence = await ask(boss);
@@ -96,6 +111,7 @@ export class Courier {
         try {
           const target = await this.target(n.d, ask);
           if (!target) { this.holds.set(n.d.id, "nobody"); continue; }
+          if (target.to.runtime === "t3workflow" && !workflowNews(n.d)) continue;
           const key = JSON.stringify(target.to);
           if (!groups.has(key)) groups.set(key, { target, items: [] });
           groups.get(key)!.items.push(n);
@@ -104,6 +120,18 @@ export class Courier {
       for (const { target, items } of groups.values()) {
         if (!only && now < goesAt(items, waits(this.store, decisions, target.to))) continue;
         if (target.presence !== "free") { for (const n of items) this.holds.set(n.d.id, target.presence as Hold); continue; }
+        if (target.to.runtime === "t3workflow") {
+          for (const n of items) {
+            const d = this.store.get(n.d.id);
+            if (!workflowNews(d)) continue;
+            try {
+              await this.runtime(target.to.runtime).send(target.to.address, signalOf(d));
+            } catch (error) { this.fail(d, error); continue; }
+            this.store.heard(d.id, d.answer!.when, false, d.answer!.when);
+            this.holds.delete(d.id);
+          }
+          continue;
+        }
         // The user may have taken an answer back while the agent was looked up.
         const still = items.filter((n) => unheard(this.store.get(n.d.id)) === n.at);
         if (!still.length) continue;

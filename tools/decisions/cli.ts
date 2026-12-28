@@ -7,7 +7,7 @@ import { AxiError, runAxiCli } from "axi-sdk-js";
 import { HTML_VISUAL_HEIGHT, publishHtml, validHtmlHeight } from "./t3-html.ts";
 import { loadOrchestrators } from "../../orchestrators/orchestrator.ts";
 import { Courier, here, sameAddress } from "./deliver.ts";
-import { answerText, cardOf, type Decision, type HtmlVisual, type Item, joinedTo, LIMITS, notesOf, type Option, owesReply, Refused, stateOf, STEP, Store, today, unheard } from "./store.ts";
+import { answerText, type Asker, cardOf, type Decision, type HtmlVisual, type Item, isWorkflowPart, joinedTo, LIMITS, notesOf, type Option, owesReply, Refused, stateOf, STEP, Store, today, unheard } from "./store.ts";
 import { markedFiles } from "./spots.ts";
 
 const store = new Store();
@@ -39,8 +39,10 @@ options:
                                  Plain path: card-level (up to 4, repeatable). "id=path": for one option. Phone shows caption + static view; no CDNs, no vh.
   --html-height <px>             initial height of --html visuals: 80..2000 (default 360); the frame then grows to fit its content
   --again <id> --changed "..."   asks an answered decision once more
+  --workflow-run <runId>         T3 workflow: the run whose wait receives the answer; needs --workflow-wait
+  --workflow-wait <waitName>     T3 workflow: the wait that receives the answer signal; needs --workflow-run
   --agent <name>                 only outside a superagent's or worker's thread
-The answer comes to this thread as a message, with the user's notes under single options or on spots of a picture if they wrote any. Go on with what does not depend on it, then end your turn.
+Normal asks are answered to the thread that asked; a workflow ask is answered to the workflow wait as a signal, with the user's notes under single options or on spots of a picture if they wrote any. Go on with what does not depend on it, then end your turn.
 A decision inside a worker's task is asked by the worker and answered to the worker. Scope, priorities, merging, publishing, money and messages to others are its superagent's.
 example:
   ${RUN} ask site-colour --task new-site --question "Blue or green for the buttons?" --why "Both pass the contrast check; the pages wait for this." --option "blue=Blue" --option "green=Green :: closer to the logo" --recommend blue`,
@@ -59,7 +61,7 @@ Open cards of everybody: ${RUN} list --open`,
   later: `usage: ${RUN} later <id> --until <YYYY-MM-DD>\nOnly on the user's word. It returns on that day. A step the user answered with a promise ("tomorrow") goes here too.`,
   say: `usage: ${RUN} say <id> "..." [--from user]\nA line under the decision. It stays open.`,
   apply: `usage: ${RUN} apply <id> --result "<what was done>"`,
-  withdraw: `usage: ${RUN} withdraw <id> --reason "..."\nThe user no longer has to decide this.`,
+  withdraw: `usage: ${RUN} withdraw <id> --reason "..."\n       ${RUN} withdraw --run <runId> --reason "..."\nThe user no longer has to decide this. With --run, withdraws every open or postponed card of that T3 workflow run.`,
   check: `usage: ${RUN} check [--agent <name>]\nWhat the agent still has to do here. The stop hook runs the same check.`,
 };
 const TOP = `usage: ${RUN} <command>
@@ -75,6 +77,7 @@ const FLAGS = {
   html: { type: "string", multiple: true }, "html-height": { type: "string" }, "clear-html": { type: "boolean" },
   review: { type: "string" }, mine: { type: "string" }, pick: { type: "string", multiple: true }, note: { type: "string", multiple: true }, again: { type: "string" }, changed: { type: "string" }, words: { type: "string" }, until: { type: "string" },
   from: { type: "string" }, result: { type: "string" }, reason: { type: "string" }, all: { type: "boolean" },
+  run: { type: "string" }, "workflow-run": { type: "string" }, "workflow-wait": { type: "string" },
 } as const;
 type Flag = keyof typeof FLAGS;
 
@@ -84,7 +87,9 @@ function parse(command: string, args: string[], flags: Flag[], words: [min: numb
   try {
     parsed = parseArgs({ args, options: FLAGS, allowPositionals: true });
   } catch (error) {
-    throw new AxiError((error as Error).message, "VALIDATION_ERROR", [HELP[command]!]);
+    const message = (error as Error).message;
+    const note = command === "ask" && /--workflow-(run|wait)/.test(message) ? "; --workflow-run and --workflow-wait are required together" : "";
+    throw new AxiError(message + note, "VALIDATION_ERROR", [HELP[command]!]);
   }
   const extra = Object.keys(parsed.values).filter((f) => !flags.includes(f as Flag));
   const count = parsed.positionals.length;
@@ -102,6 +107,13 @@ function agentFor(given?: string): string {
   if (!agent) throw new Refused("This thread is neither a superagent nor a worker", ["Name the agent the decision belongs to with --agent"]);
   store.needAgent(agent);
   return agent;
+}
+
+function workflowAsker(v: Record<string, unknown>): Asker | null {
+  const run = v["workflow-run"], wait = v["workflow-wait"];
+  if (run === undefined && wait === undefined) return null;
+  if (!isWorkflowPart(run) || !isWorkflowPart(wait)) throw new Refused("--workflow-run and --workflow-wait are required together, each 1 to 200 characters of ASCII letters, digits or ._:@/-", [HELP.ask!]);
+  return { runtime: "t3workflow", address: { run, wait } };
 }
 
 const isMine = (d: Decision) => sameAddress(d.asker, here(orchestrators));
@@ -128,7 +140,7 @@ async function passOn(id: string, mine: string): Promise<string> {
     if (news) store.heard(id, news, !other);
     return mine;
   }
-  const who = other ? "the thread that asked" : `'${d.agent}'`;
+  const who = other ? (other.runtime === "t3workflow" ? "the workflow" : "the thread that asked") : `'${d.agent}'`;
   if (!news) return `Leave the rest to ${who}`;
   const courier = new Courier(store, orchestrators);
   await courier.round(Date.now(), id);
@@ -231,7 +243,11 @@ function withHtml(list: Option[], values: string[] = [], heightRaw?: string): { 
   } catch (error) { for (const f of created) fs.rmSync(f, { force: true }); throw error; }
 }
 const withoutHtml = (list: Option[]): Option[] => list.map(({ html, ...o }) => o);
-const askedBy = (d: Decision) => { const other = store.askedByOther(d); return other ? store.threadRole(other.address.thread).work ?? "a worker that is settled" : ""; };
+const askedBy = (d: Decision) => {
+  const other = store.askedByOther(d);
+  if (!other || other.runtime === "t3workflow" || !other.address.thread) return "";
+  return store.threadRole(other.address.thread).work ?? "a worker that is settled";
+};
 const row = (d: Decision, _?: number, all?: Decision[]) => ({
   id: d.id, agent: d.agent, worker: askedBy(d), state: d.joins && all && cardOf(d, all).id !== d.id ? `${stateOf(d)}, waits for ${d.joins.id}` : stateOf(d), question: d.question,
   when: d.urgent ? "urgent" : d.due ? `due ${d.due}` : stateOf(d) === "later" ? `back ${d.later!.until}` : "",
@@ -244,12 +260,13 @@ function doneWithCleanup(created: string[], work: () => Decision) {
 
 const commands: Record<string, (args: string[]) => object | Promise<object>> = {
   ask(args) {
-    const { v, p: [id] } = parse("ask", args, ["agent", "task", "question", "why", "option", "recommend", "open", "step", "due", "urgent", "image", "file", "html", "html-height", "review", "mine", "again", "changed"], [1, 1]);
+    const { v, p: [id] } = parse("ask", args, ["agent", "task", "question", "why", "option", "recommend", "open", "step", "due", "urgent", "image", "file", "html", "html-height", "review", "mine", "again", "changed", "workflow-run", "workflow-wait"], [1, 1]);
+    const workflow = workflowAsker(v);
     if (v["html-height"] !== undefined && !v.html) throw new Refused("--html-height needs --html");
     const agent = agentFor(v.agent);
     if ([v.open, v.step, v.review, v.option?.length].filter(Boolean).length !== 1) throw new Refused("Give one of --option, --step, --open or --review", [HELP.ask!]);
     if (!v.option && v.recommend) throw new Refused("There are no options of yours to --recommend");
-    const asker = here(orchestrators), role = store.threadRole();
+    const asker = workflow ?? here(orchestrators), role = store.threadRole();
     if (v.mine !== undefined && !v.mine.trim()) throw new Refused("--mine needs the reason why you ask and not the worker");
     if (v.mine && !role.agent) throw new Refused("--mine is only for superagents");
     const workers = role.agent && v.task && !v.mine ? store.workersOn(agent, v.task) : [];
@@ -278,7 +295,7 @@ const commands: Record<string, (args: string[]) => object | Promise<object>> = {
     } catch (error) { for (const f of created) fs.rmSync(f, { force: true }); throw error; }
     // Only named, never compared: whether it is the same thing is for the agent to say.
     const steps = d.step ? store.read().decisions.filter((x) => x.step && !x.machine && x.id !== d.id && stateOf(x) === "open" && !x.joins) : [];
-    return done(d, [...(asker ? ["The answer comes to this thread as a message"] : []),
+    return done(d, [...(asker ? [workflow ? "The answer goes to the workflow wait as a signal" : "The answer comes to this thread as a message"] : []),
       ...(steps.length ? [`Other steps the user has open: ${steps.map((x) => `${x.id} ("${x.question}")`).join("; ")}. If one is the very same thing: \`withdraw ${id}\`, then \`${RUN} join <card> --why "..."\``] : []),
       ...((d.review?.length ?? 0) > MANY ? [`${d.review!.length} choices on one card are a lot to read. If one is big or stands alone, \`withdraw\` this card and ask that one by itself`] : [])]);
   },
@@ -362,10 +379,17 @@ const commands: Record<string, (args: string[]) => object | Promise<object>> = {
     return done(store.apply(id, v.result ?? ""));
   },
   withdraw(args) {
-    const { v, p: [id] } = parse("withdraw", args, ["reason"], [1, 1]);
-    mayChange(id);
-    const others = joinedTo(id, store.read().decisions).filter((d) => ["open", "later"].includes(stateOf(d))).length;
-    return done(store.withdraw(id, v.reason ?? ""), others ? [`${others} other ${others === 1 ? "agent waits" : "agents wait"} for it, so the user keeps the card`] : []);
+    const { v, p } = parse("withdraw", args, ["reason", "run"], [0, 1]);
+    const id = p.length ? p[0] : undefined, run = v.run, hasRun = run !== undefined;
+    if ((id !== undefined) === hasRun) throw new Refused("Give either a card id or --run <runId>, not both or neither", [HELP.withdraw!]);
+    if (hasRun) {
+      if (!isWorkflowPart(run)) throw new Refused("--run must be 1 to 200 characters of ASCII letters, digits or ._:@/-", [HELP.withdraw!]);
+      if (!(v.reason ?? "").trim()) throw new Refused("--reason is empty: say why the user no longer has to decide");
+      return { ok: true, run, withdrawn: store.withdrawRun(run, v.reason!) };
+    }
+    mayChange(id!);
+    const others = joinedTo(id!, store.read().decisions).filter((d) => ["open", "later"].includes(stateOf(d))).length;
+    return done(store.withdraw(id!, v.reason ?? ""), others ? [`${others} other ${others === 1 ? "agent waits" : "agents wait"} for it, so the user keeps the card`] : []);
   },
   check(args) {
     const { v } = parse("check", args, ["agent"], [0, 0]);
