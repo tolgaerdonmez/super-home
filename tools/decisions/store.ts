@@ -566,6 +566,8 @@ export class Store {
     if (!realDate(until) || until <= today()) throw new Refused("--until must be a date after today, like 2026-12-30");
     // "I'll do it tomorrow" is no answer to a step: the card comes back on that day.
     const [card, ...others] = this.everyone(id), states: State[] = card.step ? ["open", "later", "answered"] : ["open", "later"];
+    const heard = [card, ...others].find((d) => states.includes(stateOf(d)) && d.asker?.runtime === "t3workflow" && d.answer && d.heard && d.heard.until >= d.answer.when);
+    if (heard) throw new Refused(`'${heard.id}' was already heard by the workflow; an answer it has been told cannot be taken back`);
     for (const one of [card, ...others.filter((d) => !d.applied)]) this.edit(one.id, states, (d) => {
       d.later = { until, when: new Date().toISOString(), ...(d.answer?.words ? { words: d.answer.words } : {}), ...(d.answer?.notes ? { notes: d.answer.notes } : {}), ...(d.answer?.spots ? { spots: d.answer.spots } : {}) };
       delete d.answer;
@@ -672,7 +674,7 @@ export class Store {
     const answered = mine.filter((d) => stateOf(d) === "answered" && own(d));
     const asked = pending.filter((d) => owesReply(d) && own(d));
     const old = (when?: string) => Boolean(when) && Date.now() - Date.parse(when!) > PATIENCE;
-    const stuck = pending.filter((d) => !own(d) && (old(d.answer?.when) || (owesReply(d) && old(d.thread!.at(-1)!.when))));
+    const stuck = pending.filter((d) => d.asker?.runtime !== "t3workflow" && !own(d) && (old(d.answer?.when) || (owesReply(d) && old(d.thread!.at(-1)!.when))));
     const orphans = pending.filter((d) => stateOf(d) !== "answered" && !d.machine && !tasks.has(d.task));
     return [
       missing.length && `Tasks "waiting for user" without a decision in the inbox: ${missing.join(", ")}. Ask each one, or change its status if nothing is needed from the user.`,
