@@ -26,6 +26,10 @@ if (args[0] === "workflow" && args[1] === "signal") {
     fs.writeFileSync(modeFile, "ok");
     process.exit(1);
   }
+  if (mode === "already") {
+    process.stdout.write("Already delivered.\\n");
+    process.exit(0);
+  }
   process.stdout.write("Delivered.\\n");
   process.exit(0);
 }
@@ -127,6 +131,12 @@ test("a workflow card is stored with its run and wait, and bad workflow flags ar
     expect(result.code).not.toBe(0);
     if (names) expect(result.out).toContain(names);
   }
+  for (const [id, flag, value] of [["wf-run-alone", "--workflow-run", "run-alone"], ["wf-wait-alone", "--workflow-wait", "wait-alone"]] as const) {
+    const result = cli([...baseArgs(id), flag, value]);
+    expect(result.code).not.toBe(0);
+    expect(result.out).toContain("--workflow-run");
+    expect(result.out).toContain("--workflow-wait");
+  }
   expect(store.read().decisions.map((x) => x.id)).toEqual(["wf-card"]);
   const normal = cli(normalArgs("normal"), { thread: "BOSS" });
   expect(normal.code).toBe(0);
@@ -188,7 +198,7 @@ test("a page answer to a workflow wait is delayed, retried with the same signal 
     expect(store.get("wf-page").heard).toBeUndefined();
     expect(server.courier.holds.get("wf-page")).toBe("unreachable");
     expect((await state(base)).answered["wf-page"]).toBe("unreachable");
-    mode("ok");
+    mode("already");
     await server.courier.round(Date.now() + 62_000);
     expect(calls()).toHaveLength(2);
     expect(calls()[1]).toEqual(calls()[0]);
@@ -226,6 +236,8 @@ test("an ended workflow withdraws its open cards and leaves every other card alo
   store.dismiss("wf-dismissed", "eski kaldı");
   expect(ask("wf-gone", "run-1", "wait-g").code).toBe(0);
   expect(cli(["withdraw", "wf-gone", "--reason", "eski"]).code).toBe(0);
+  expect(cli(["withdraw", "--run", "run-1", "--reason", "   "]).code).not.toBe(0);
+  expect(stateOf(store.get("wf-open"))).toBe("open");
   const before = calls().length;
   const cleaned = cli(["withdraw", "--run", "run-1", "--reason", "workflow cancelled"]);
   expect(cleaned.code).toBe(0);
@@ -243,6 +255,9 @@ test("an ended workflow withdraws its open cards and leaves every other card alo
   expect(calls()).toHaveLength(before);
   const again = cli(["withdraw", "--run", "run-1", "--reason", "workflow cancelled"]);
   expect(again.code).toBe(0);
+  expect(again.out).toContain("ok: true");
+  expect(again.out).toContain("run: run-1");
+  expect(again.out).toContain("withdrawn: []");
   expect(store.read().decisions.filter((d) => stateOf(d) === "withdrawn").map((d) => d.id).sort()).toEqual(["wf-gone", "wf-later", "wf-open"]);
   expect(cli(["withdraw", "--run", "run-1"]).code).not.toBe(0);
   expect(cli(["withdraw", "--run", "run 1", "--reason", "x"]).code).not.toBe(0);
@@ -302,4 +317,58 @@ test("a dismissed workflow card sends nothing, and a delivered answer cannot be 
   } finally {
     server.stop(true);
   }
+});
+
+test("an aged workflow answer does not nag the superagent, while an open workflow card covers waiting-for-user", () => {
+  const hookCheck = () => {
+    const run = Bun.spawnSync(["bun", path.join(import.meta.dir, "check.ts"), "main"], { env: env(), stdin: Buffer.from("") });
+    return JSON.parse(run.stdout.toString()).problems as string[];
+  };
+  expect(store.problems("main").join()).toContain("waiting for user");
+  expect(cli(workflowArgs("wf-problems", "run-problems", "wait-problems")).code).toBe(0);
+  expect(store.problems("main")).toEqual([]);
+  expect(hookCheck()).toEqual([]);
+  expect(cli(["answer", "wf-problems", "yes", "--words", "olur"], { thread: "BOSS" }).code).toBe(0);
+  const answered = store.get("wf-problems");
+  expect(answered.heard).toMatchObject({ until: answered.answer!.when, boss: false });
+  expect(store.problems("main")).toEqual([]);
+  const file = path.join(home, "agents/main/decisions/wf-problems.json");
+  const record = JSON.parse(fs.readFileSync(file, "utf8"));
+  const aged = new Date(Date.now() - 3 * 3600_000).toISOString();
+  record.answer.when = aged;
+  record.heard.until = aged;
+  fs.writeFileSync(file, JSON.stringify(record));
+  expect(store.get("wf-problems").answer!.when).toBe(aged);
+  expect(store.problems("main")).toEqual([]);
+  expect(hookCheck()).toEqual([]);
+});
+
+test("a heard workflow step cannot be postponed, while an unheard one still can", () => {
+  const until = day(2);
+  const stepArgs = (id: string, task = "job") => ["ask", id, "--agent", "main", "--task", task, "--question", `${id}?`, "--why", "Only the user can do it.", "--step", "--workflow-run", "run-step", "--workflow-wait", `${id}-wait`];
+  expect(cli(stepArgs("wf-step-heard")).code).toBe(0);
+  expect(cli(["answer", "wf-step-heard", "done", "--words", "yaptım"], { thread: "BOSS" }).code).toBe(0);
+  const heard = store.get("wf-step-heard");
+  expect(heard.heard).toMatchObject({ until: heard.answer!.when, boss: false });
+  expect(calls()).toHaveLength(1);
+  const refused = cli(["later", "wf-step-heard", "--until", until]);
+  expect(refused.code).not.toBe(0);
+  expect(stateOf(store.get("wf-step-heard"))).toBe("answered");
+  expect(store.get("wf-step-heard").answer).toEqual(heard.answer);
+  expect(store.get("wf-step-heard").later).toBeUndefined();
+  expect(calls()).toHaveLength(1);
+  expect(cli(["apply", "wf-step-heard", "--result", "done"]).code).toBe(0);
+  expect(stateOf(store.get("wf-step-heard"))).toBe("applied");
+
+  expect(cli(stepArgs("wf-step-unheard", "calm")).code).toBe(0);
+  mode("fail");
+  expect(cli(["answer", "wf-step-unheard", "done", "--words", "yarın yapıcam"], { thread: "BOSS" }).code).toBe(0);
+  expect(store.get("wf-step-unheard").heard).toBeUndefined();
+  expect(stateOf(store.get("wf-step-unheard"))).toBe("answered");
+  const postponed = cli(["later", "wf-step-unheard", "--until", until]);
+  expect(postponed.code).toBe(0);
+  const later = store.get("wf-step-unheard");
+  expect(stateOf(later)).toBe("later");
+  expect(later.later).toMatchObject({ until, words: "yarın yapıcam" });
+  expect(stateOf(later, until)).toBe("open");
 });
