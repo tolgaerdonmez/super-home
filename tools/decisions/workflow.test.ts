@@ -88,8 +88,10 @@ function cli(args: string[], opts: { thread?: string; more?: Record<string, stri
 const mode = (value: string) => fs.writeFileSync(modeFile, value);
 const calls = (): string[][] => (fs.existsSync(logFile) ? fs.readFileSync(logFile, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : []);
 const flags = (args: string[]) => Object.fromEntries(args.reduce<[string, string][]>((all, arg, i) => (arg.startsWith("--") ? [...all, [arg, args[i + 1]!]] : all), []));
-const baseArgs = (id: string) => ["ask", id, "--agent", "main", "--task", "job", "--question", `${id}?`, "--why", "Needs a choice.", "--option", "yes=Yes", "--option", "no=No", "--recommend", "yes"];
-const workflowArgs = (id: string, run = "run-1", wait = "wait-1", more: string[] = []) => [...baseArgs(id), "--workflow-run", run, "--workflow-wait", wait, ...more];
+const askArgs = (id: string, task = "job", yes = "yes", no = "no") => ["ask", id, "--agent", "main", "--task", task, "--question", `${id}?`, "--why", "Needs a choice.", "--option", `${yes}=Yes`, "--option", `${no}=No`, "--recommend", yes];
+const baseArgs = (id: string) => askArgs(id);
+const normalArgs = (id: string) => askArgs(id, "calm");
+const workflowArgs = (id: string, run = "run-1", wait = "wait-1", more: string[] = [], yes = "yes", no = "no") => [...askArgs(id, "job", yes, no), "--workflow-run", run, "--workflow-wait", wait, ...more];
 const state = async (base: string) => (await (await fetch(`${base}/api/state`)).json()) as any;
 const post = (base: string, where: string, body: object) => fetch(base + where, { method: "POST", headers: { origin: base, "content-type": "application/json" }, body: JSON.stringify(body) });
 
@@ -126,7 +128,7 @@ test("a workflow card is stored with its run and wait, and bad workflow flags ar
     if (names) expect(result.out).toContain(names);
   }
   expect(store.read().decisions.map((x) => x.id)).toEqual(["wf-card"]);
-  const normal = cli(baseArgs("normal"), { thread: "BOSS" });
+  const normal = cli(normalArgs("normal"), { thread: "BOSS" });
   expect(normal.code).toBe(0);
   expect(store.get("normal").asker).toEqual({ runtime: "t3code", address: { thread: "BOSS" } });
   expect(store.get("normal")).not.toHaveProperty("workflow");
@@ -209,19 +211,20 @@ test("a page answer to a workflow wait is delayed, retried with the same signal 
 });
 
 test("an ended workflow withdraws its open cards and leaves every other card alone", async () => {
-  expect(cli(workflowArgs("wf-open", "run-1", "wait-a")).code).toBe(0);
-  expect(cli(workflowArgs("wf-later", "run-1", "wait-b")).code).toBe(0);
+  const ask = (id: string, run: string, wait: string) => cli(workflowArgs(id, run, wait, [], `${id}-yes`, `${id}-no`));
+  expect(ask("wf-open", "run-1", "wait-a").code).toBe(0);
+  expect(ask("wf-later", "run-1", "wait-b").code).toBe(0);
   expect(cli(["later", "wf-later", "--until", day(2)]).code).toBe(0);
-  expect(cli(workflowArgs("wf-other", "run-2", "wait-c")).code).toBe(0);
-  expect(cli([...baseArgs("normal")], { thread: "BOSS" }).code).toBe(0);
-  expect(cli(workflowArgs("wf-answered", "run-1", "wait-d")).code).toBe(0);
-  expect(cli(["answer", "wf-answered", "yes", "--words", "olur"], { thread: "BOSS" }).code).toBe(0);
-  expect(cli(workflowArgs("wf-applied", "run-1", "wait-e")).code).toBe(0);
-  expect(cli(["answer", "wf-applied", "yes", "--words", "olur"], { thread: "BOSS" }).code).toBe(0);
+  expect(ask("wf-other", "run-2", "wait-c").code).toBe(0);
+  expect(cli(normalArgs("normal"), { thread: "BOSS" }).code).toBe(0);
+  expect(ask("wf-answered", "run-1", "wait-d").code).toBe(0);
+  expect(cli(["answer", "wf-answered", "wf-answered-yes", "--words", "olur"], { thread: "BOSS" }).code).toBe(0);
+  expect(ask("wf-applied", "run-1", "wait-e").code).toBe(0);
+  expect(cli(["answer", "wf-applied", "wf-applied-yes", "--words", "olur"], { thread: "BOSS" }).code).toBe(0);
   expect(cli(["apply", "wf-applied", "--result", "done"]).code).toBe(0);
-  expect(cli(workflowArgs("wf-dismissed", "run-1", "wait-f")).code).toBe(0);
+  expect(ask("wf-dismissed", "run-1", "wait-f").code).toBe(0);
   store.dismiss("wf-dismissed", "eski kaldı");
-  expect(cli(workflowArgs("wf-gone", "run-1", "wait-g")).code).toBe(0);
+  expect(ask("wf-gone", "run-1", "wait-g").code).toBe(0);
   expect(cli(["withdraw", "wf-gone", "--reason", "eski"]).code).toBe(0);
   const before = calls().length;
   const cleaned = cli(["withdraw", "--run", "run-1", "--reason", "workflow cancelled"]);
