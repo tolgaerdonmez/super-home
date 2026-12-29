@@ -186,7 +186,7 @@ function enlarge(from) {
   box.showModal();
 }
 
-let decisions = [], answered = {}, raw = "", theme = "", broken = 0, lost = false, writing = 0, t3Url = "";
+let decisions = [], answered = {}, postponed = null, raw = "", theme = "", broken = 0, lost = false, writing = 0, t3Url = "";
 let only = localStorage.getItem("only") ?? ""; // the superagent whose cards are shown, or all
 let menu = null; // the card whose "Ertele" menu is open
 let days = null; // the step card whose days are shown
@@ -194,7 +194,7 @@ let closing = null, closingWhy = ""; // the card whose "Kapat" confirmation is o
 let takesNotes = false, takesSpots = false; // an older server would drop them without a word
 const opened = new Set(); // "id place" of the note fields that are open and still empty
 const cards = new Map(); // id → { element, from }: only changed cards are drawn again, so typing is never disturbed
-const finished = new Map(); // id → { decision, text, draft }: answered on this page; stays in its place until a reload
+const finished = new Map(); // id → { decision, text, draft, kind }: answered or postponed on this page, until settled or reloaded
 const problems = new Map(); // id → what went wrong
 let touched = null, sent = null; // the cards the bar at the bottom speaks of: the one being answered, the one answered last
 let goes = new Map(); // id → when its answer is passed on
@@ -232,11 +232,19 @@ function postponements(due) {
   ].filter(([, date], i, all) => all.findIndex((x) => x[1] === date) === i && !(due > iso(new Date()) && date > due));
 }
 
+function dropFinished(id) {
+  if (!finished.delete(id)) return;
+  cards.delete(id);
+  if (sent === id) sent = null;
+  if (touched === id) touched = null;
+}
+
 function take(text) {
   if (text === raw) return;
   raw = text;
   const state = JSON.parse(text);
-  ({ decisions, answered, broken } = state);
+  ({ decisions, answered = {}, broken } = state);
+  postponed = state.postponed ?? null;
   if (state.t3Url) t3Url = state.t3Url;
   decisions = decisions.map((d) => ({ ...d, ...state.asked?.[d.id], joined: state.joined?.[d.id] ?? [] }));
   // Another agent's card took the place of a withdrawn one: what the reader has begun there goes on here.
@@ -244,7 +252,19 @@ function take(text) {
   takesNotes = Boolean(state.notes);
   takesSpots = Boolean(state.spots);
   goes = new Map(Object.entries(state.left ?? {}).map(([id, seconds]) => [id, Date.now() + seconds * 1000]));
-  for (const d of decisions) finished.delete(d.id); // open again, here or elsewhere
+  for (const d of decisions) dropFinished(d.id); // open again, here or elsewhere
+  for (const [id, entry] of [...finished]) {
+    if (decisions.some((d) => d.id === id)) { dropFinished(id); continue; }
+    if (entry.kind === "later") {
+      if ((postponed && !(id in postponed)) || id in answered) dropFinished(id);
+    } else if (answered[id] === undefined || answered[id] === "applied") dropFinished(id);
+  }
+  if (!writing) {
+    const keep = new Set([...decisions.map((d) => d.id), ...finished.keys()]);
+    let dropped = false;
+    for (const id of [...drafts.keys()]) if (!keep.has(id)) { drafts.delete(id); dropped = true; }
+    if (dropped) localStorage.setItem("drafts", JSON.stringify(Object.fromEntries(drafts)));
+  }
   if (closing && !decisions.some((d) => d.id === closing)) { closing = null; closingWhy = ""; }
   if (theme && theme !== state.theme) $("#theme").href = `/theme.css?${state.theme}`;
   theme = state.theme;
@@ -341,7 +361,7 @@ function noteAt(d, place, about, changed, small = false) {
 function openCard(d, place) {
   fit(d);
   const card = el("article", "card"), mine = draft(d.id);
-  const finish = (text) => () => { finished.set(d.id, { decision: d, text, draft: draft(d.id) }); keep(d.id, { option: null, text: "", picks: {}, notes: {}, spots: [] }); for (const key of opened) if (key.startsWith(`${d.id} `)) opened.delete(key); menu = null; sent = d.id; };
+  const finish = (text) => () => { finished.set(d.id, { decision: d, text, draft: draft(d.id), kind: "answer" }); keep(d.id, { option: null, text: "", picks: {}, notes: {}, spots: [] }); for (const key of opened) if (key.startsWith(`${d.id} `)) opened.delete(key); menu = null; sent = d.id; };
 
   const top = el("div", "top"), postpone = el("div", "menu"), actions = el("div", "actions");
   if (d.due) top.append(el("span", isSoon(d) ? "soon" : "", short(d.due)), el("span", "", "·"));
@@ -355,7 +375,7 @@ function openCard(d, place) {
   if (place) top.append(el("span", "", "·"), Object.assign(el("span", "place", place), { title: "Aynı işin kararları" }));
   top.append(el("span", "space"), actions);
   // What was typed stays for the day the card comes back.
-  const postponeTo = (until, text) => write("/api/later", { id: d.id, wording: d.wording, until }, () => { finished.set(d.id, { decision: d, text, draft: draft(d.id) }); menu = days = null; });
+  const postponeTo = (until, text) => write("/api/later", { id: d.id, wording: d.wording, until }, () => { finished.set(d.id, { decision: d, text, draft: draft(d.id), kind: "later" }); menu = days = null; });
   const toggle = button("button", "Ertele", () => { menu = menu === d.id ? null : d.id; closing = null; days = null; closingWhy = ""; draw(); $(menu ? ".popup button" : ".menu > button", cards.get(d.id).element)?.focus(); });
   toggle.setAttribute("aria-expanded", menu === d.id);
   if (!d.step) postpone.append(toggle); // a step has its own row for this
@@ -397,10 +417,7 @@ function openCard(d, place) {
       write("/api/dismiss", { id: d.id, ...(why ? { why } : {}) }, () => {
         keep(d.id, { option: null, text: "", picks: {}, notes: {}, spots: [] });
         for (const key of opened) if (key.startsWith(`${d.id} `)) opened.delete(key);
-        closing = null; closingWhy = ""; menu = days = null; finished.delete(d.id);
-        if (touched === d.id) touched = null;
-        if (sent === d.id) sent = null;
-        cards.delete(d.id);
+        closing = null; closingWhy = ""; menu = days = null; dropFinished(d.id);
       });
     });
     const cancel = button("button close-cancel", "Vazgeç", () => { closing = null; closingWhy = ""; draw(); $(".close-toggle", cards.get(d.id).element)?.focus(); });
@@ -643,7 +660,7 @@ function draw() {
   notice.textContent = lost ? "Sayfaya ulaşılamıyor. T3'te Kararlar butonuna yeniden bas." : broken ? `${broken} karar dosyası okunamadı. Superagent'a sor.` : "";
   notice.hidden = !notice.textContent;
 
-  const all = [...decisions, ...[...finished.values()].map((f) => f.decision)]
+  const all = decisions
     .filter((d) => !only || agentsOf(d).includes(only))
     .sort((a, b) => (a.at ?? "").localeCompare(b.at ?? "") || a.id.localeCompare(b.id));
   // Cards of one task stand together, in the order they were asked, where its oldest one stands.
@@ -659,11 +676,23 @@ function draw() {
     return [d, same.length > 1 ? `${same.indexOf(d) + 1}/${same.length}` : ""];
   }));
   const main = $("main");
-  const elements = wanted.map((x) => (typeof x === "string" ? [...main.children].find((c) => c.matches(".group") && c.textContent === x) ?? el("h2", "group", x) : cardFor(x, places.get(x))));
-  if (!elements.length) {
+  const elements = wanted.map((x) => (typeof x === "string" ? [...main.children].find((c) => c.matches(".group") && !c.matches(".settled-heading") && c.textContent === x) ?? el("h2", "group", x) : cardFor(x, places.get(x))));
+  if (!all.length) {
     const empty = $(".empty", main) ?? el("p", "empty");
     empty.textContent = only ? `${only} senden bir karar beklemiyor.` : "Bekleyen karar yok.";
     elements.push(empty);
+  }
+  const done = [...finished.values()].map((f) => f.decision).filter((d) => !only || agentsOf(d).includes(only));
+  if (done.length) {
+    let settled = $(".settled", main);
+    if (!settled) settled = el("section", "settled");
+    let heading = settled.querySelector(".settled-heading");
+    if (!heading) heading = el("h2", "group settled-heading");
+    heading.textContent = "Az önce cevaplananlar";
+    const doneElements = [heading, ...done.map((d) => cardFor(d, ""))];
+    for (const old of [...settled.children]) if (!doneElements.includes(old)) old.remove();
+    doneElements.forEach((e, i) => { if (settled.children[i] !== e) settled.insertBefore(e, settled.children[i] ?? null); });
+    elements.push(settled);
   }
   // Old cards go first, so the others stay where they are: an element that is moved loses the focus.
   for (const old of [...main.children]) if (!elements.includes(old)) old.remove();

@@ -1,11 +1,11 @@
 import { makeDeck } from "./deck.js";
 
-const INBOX_MARKUP = "<p id=\"notice\" class=\"notice warning problem\" role=\"alert\" hidden></p>\n<div id=\"filter\"><div id=\"agents\" class=\"tabs\" role=\"group\" aria-label=\"Superagent\"></div><span class=\"space\"></span><button id=\"settings\" class=\"ghost square tiny\" popovertarget=\"times\"></button><div id=\"times\" class=\"menu\" role=\"menu\" popover></div><button id=\"cards\" class=\"ghost square tiny\" hidden></button><button id=\"large\" class=\"ghost square tiny\"></button></div>\n<main></main>\n<section id=\"deck\" hidden></section>";
+const INBOX_MARKUP = "<p id=\"notice\" class=\"notice warning problem\" role=\"alert\" hidden></p>\n<div id=\"filter\"><div id=\"agents\" class=\"tabs\" role=\"group\" aria-label=\"Superagent\"></div><span class=\"quiet waiting-count\" role=\"status\"></span><span class=\"space\"></span><button id=\"settings\" class=\"ghost square tiny\" popovertarget=\"times\"></button><div id=\"times\" class=\"menu\" role=\"menu\" popover></div><button id=\"cards\" class=\"ghost square tiny\" hidden></button><button id=\"large\" class=\"ghost square tiny\"></button></div>\n<main></main>\n<section id=\"deck\" hidden></section>";
 
 export function mountInbox(root, bridge) {
   root.innerHTML = INBOX_MARKUP;
   const view = bridge.makeView("panel");
-  const { button, cardOf, day, el, face, finishedOnes, icon, inOrder, isBegun, mdInto, onChange, placeIn, put, reopened, say, short, who } = view;
+  const { button, cardOf, day, el, face, finishedOnes, icon, inOrder, isBegun, isWriting, mdInto, onChange, placeIn, put, reopened, say, short, who } = view;
   /** A phone, upright or on its side, held in the hand: there one superagent's decisions lie on a pile. */
   const isPhone = matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)");
   const deck = makeDeck({ box: root.querySelector("#deck"), toList: () => deal(false), right: "send", view, leave: () => bridge.close() });
@@ -20,7 +20,9 @@ export function mountInbox(root, bridge) {
     let state = { decisions: [], answered: {}, broken: 0, lost: false, leads: {}, askers: {} }, only = "", from = null, loaded = false;
   /** The one card that is open. The others are rows: a press opens one in its place and folds the one before. */
   let current = savedUi.current ?? null, undoing = null, isFirst = savedUi.current === undefined || savedUi.current === "", show = null;
-  const list = el("ol", "inbox"), DAY = 864e5, items = new Map(); // id → its place in the list
+  const main = root.querySelector("main"), list = el("ol", "inbox"), DAY = 864e5, items = new Map(); // id → its place in the open list
+  const doneBox = el("section", "answered"), doneTitle = el("h2", "answered-title", say().justAnswered), doneList = el("ol", "inbox done-list"), doneItems = new Map(); // id → its place among just answered
+  doneBox.append(doneTitle, doneList);
   /** T3 Code keeps what stands in a field, so the open card is the same one when this page starts again. */
   const kept = Object.assign(el("input"), { id: `${bridge.idPrefix}open`, hidden: true });
   root.append(kept);
@@ -39,9 +41,9 @@ export function mountInbox(root, bridge) {
   }
   const see = (item) => item.scrollIntoView({ block: item.offsetHeight > innerHeight ? "start" : "nearest" });
   face.fold = (id) => { if (!deck.isOpen) open(null, id); };
-  /** A decision's place: its row, or the card itself when it is open or just answered. The folded card stays in the page, with what was begun in it. */
-  function itemOf(d, isDone, place) {
-    const item = items.get(d.id) ?? el("li"), card = cardOf(d, state, place), isOpen = d.id === current && !isDone;
+  /** A waiting decision's place: its row, or the card itself when it is open. The folded card stays in the page, with what was begun in it. */
+  function itemOf(d, place) {
+    const item = items.get(d.id) ?? el("li"), card = cardOf(d, state, place), isOpen = d.id === current;
     items.set(d.id, item);
     const from = JSON.stringify([d.question, d.urgent, d.due, d.thread?.at?.(-1)?.from, who(d), isBegun(d.id), place, say().locale, new Date().toDateString()]);
     let row = item.querySelector(":scope > .ask");
@@ -58,12 +60,17 @@ export function mountInbox(root, bridge) {
       row.append(about, icon("chevron-down"));
       if (had) queueMicrotask(() => row.focus({ preventScroll: true }));
     }
-    row.hidden = isOpen || isDone;
-    card.hidden = !isOpen && !isDone;
+    row.hidden = isOpen;
+    card.hidden = !isOpen;
     put(item, [row, card]);
     return item;
   }
-  // Cards answered here stay for a while, also in what is left out.
+  function doneItemOf(d) {
+    let item = doneItems.get(d.id);
+    if (!item) { item = el("li"); item.dataset.id = d.id; doneItems.set(d.id, item); }
+    put(item, [cardOf(d, state)]);
+    return item;
+  }
   const askers = {};
 
   function nothing() { const box = el("div", "empty"); box.append(icon("clipboard-list"), el("p", "", say().waitingHere)); return box; }
@@ -73,7 +80,7 @@ export function mountInbox(root, bridge) {
   function draw() {
     root.lang = say().locale;
     if (deck.isOpen) return void (loaded && deck.draw(state));
-    const { decisions, broken, lost } = state, finished = new Map(finishedOnes().map((d) => [d.id, d])), all = [...decisions.filter((d) => !finished.has(d.id)), ...finished.values()], ofWorker = all.find((d) => only.startsWith("t3:") && `t3:${askers[d.id]}` === only);
+    const { decisions, broken, lost } = state, finished = new Map(finishedOnes().map((d) => [d.id, d])), all = decisions.filter((d) => !finished.has(d.id)), doneAll = finishedOnes().filter((d) => !decisions.some((one) => one.id === d.id)), ofWorker = all.find((d) => only.startsWith("t3:") && `t3:${askers[d.id]}` === only);
     // Opened from a thread, its part stays chosen when nothing in it waits any more.
     const names = [...new Set([...all.map((d) => d.agent), ...(only && !only.startsWith("t3:") ? [only] : [])])].sort();
     const notice = root.querySelector("#notice");
@@ -94,26 +101,38 @@ export function mountInbox(root, bridge) {
     cards.hidden = !isPhone.matches || decisions.filter(belongs(only)).length === 0;
     if (cards.dataset.tip !== say().deck.asCards) { cards.replaceChildren(icon("layers")); cards.dataset.tip = say().deck.asCards; cards.setAttribute("aria-label", say().deck.asCards); }
     drawTimes();
-    const shown = inOrder(all.filter(belongs(only)), state), waits = shown.filter((d) => !finished.has(d.id));
+    const shown = inOrder(all.filter(belongs(only)), state), waits = shown, done = inOrder(doneAll.filter(belongs(only)), state);
+    const waitingCount = root.querySelector(".waiting-count");
+    waitingCount.textContent = shown.length > 0 ? say().waitingCount(shown.length) : "";
     // Answered or put off here: on to the next that waits. Taken back: it is the open one again.
-    const answered = finished.has(current) ? shown.findIndex((d) => d.id === current) : -1, isNext = answered >= 0;
-    if (isNext) current = [...shown.slice(answered + 1), ...shown.slice(0, answered)].find((d) => !finished.has(d.id))?.id ?? null;
+    const order = inOrder([...all, ...doneAll].filter(belongs(only)), state), at = order.findIndex((d) => d.id === current), isNext = at >= 0 && finished.has(current);
+    if (isNext) current = [...order.slice(at + 1), ...order.slice(0, at)].find((d) => !finished.has(d.id))?.id ?? null;
+    if (current && !shown.some((d) => d.id === current) && !finished.has(current) && !isWriting(current)) current = null;
     if (undoing && waits.some((d) => d.id === undoing)) { current = undoing; undoing = null; }
+    else if (undoing && !finished.has(undoing)) undoing = null;
     // A single one needs no row.
     if (loaded && isFirst) { isFirst = false; if (waits.length === 1) current = waits[0].id; }
-    for (const id of [...items.keys()]) if (!all.some((d) => d.id === id)) items.delete(id);
-    put(list, shown.map((d) => itemOf(d, finished.has(d.id), placeIn(d, shown))));
-    put(root.querySelector("main"), shown.length > 0 ? [list] : [nothing()]);
+    for (const id of [...items.keys()]) if (!shown.some((d) => d.id === id)) items.delete(id);
+    for (const id of [...doneItems.keys()]) if (!done.some((d) => d.id === id)) doneItems.delete(id);
+    put(list, shown.map((d) => itemOf(d, placeIn(d, shown))));
+    doneTitle.textContent = say().justAnswered;
+    doneBox.setAttribute("aria-label", say().justAnswered);
+    doneBox.hidden = done.length === 0;
+    if (!doneBox.hidden) put(doneList, done.map(doneItemOf));
+    const content = [...(shown.length > 0 ? [list] : done.length > 0 ? [] : [nothing()]), ...(done.length > 0 ? [doneBox] : [])];
+    put(main, content);
     if (loaded) keep();
     if (isNext && current) {
-      const item = items.get(current), card = item.querySelector(".card");
-      see(item);
-      // The button that was pressed is gone. On the card itself, so a second Enter answers nothing.
-      if (document.hasFocus() && document.activeElement === root) { card.tabIndex = -1; card.focus({ preventScroll: true }); }
+      const item = items.get(current), card = item?.querySelector(".card");
+      if (item && card) {
+        see(item);
+        // The button that was pressed is gone. On the card itself, so a second Enter answers nothing.
+        if (document.hasFocus() && document.activeElement === root) { card.tabIndex = -1; card.focus({ preventScroll: true }); }
+      }
     }
   }
   // Which card is taken back: its button says it before the answer is gone.
-  list.addEventListener("click", (event) => { if (event.target.closest(".done button")) undoing = [...items].find(([, item]) => item.contains(event.target))?.[0] ?? null; }, true);
+  main.addEventListener("click", (event) => { if (event.target.closest(".done button")) undoing = event.target.closest("li")?.dataset.id ?? null; }, true);
   // T3 Code gives a folded card its text back: its row says so.
   list.addEventListener("input", (event) => { if (event.target.closest("li > .card")?.hidden) draw(); });
   /** For how long a new decision shows itself above the writing box. */
@@ -151,7 +170,7 @@ export function mountInbox(root, bridge) {
   }
   let lastOpenAt = 0;
   const offOpen = bridge.onOpen((opened) => { lastOpenAt = Date.now(); from = opened; if (loaded) { choose(); draw(); root.scrollTo(0, 0); } });
-  const offState = bridge.onState((next) => { state = next; loaded = true; Object.assign(askers, next.askers); choose(); reopened(next.decisions); draw(); });
+  const offState = bridge.onState((next) => { state = next; loaded = true; Object.assign(askers, next.askers); choose(); reopened(next.decisions, next.answered, next.postponed, next.lost); draw(); });
   // The host keeps panel DOM parked while its tab is closed: coming back without a fresh line-open is a sidebar open (all).
   let wasShown = root.getBoundingClientRect().width > 0, hiddenAt = wasShown ? 0 : Date.now();
   const visibility = new ResizeObserver(() => {

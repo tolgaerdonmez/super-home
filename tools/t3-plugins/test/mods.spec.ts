@@ -796,7 +796,7 @@ test.describe("the window in the middle", () => {
     // The page has the keys as a whole, so nothing in it is framed as if it were pressed next.
     expect(await inside.locator("main").evaluate((main) => [document.activeElement === main, main.matches(":focus-visible"), getComputedStyle(main).boxShadow, getComputedStyle(main).outlineStyle])).toEqual([true, true, "none", "none"]);
     // Rows stand as far apart as in T3 Code's own lists, so two marked ones don't run together.
-    expect(await inside.locator("#list li").evaluateAll((rows) => rows.slice(1).map((row, i) => Math.round(row.getBoundingClientRect().top - rows[i]!.getBoundingClientRect().bottom)))).toEqual([4, 4]);
+    expect(await inside.locator("#list li").evaluateAll((rows) => rows.slice(1).map((row, i) => Math.round(row.getBoundingClientRect().top - rows[i]!.getBoundingClientRect().bottom)))).toEqual([4]);
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("e");
     await page.keyboard.press("1");

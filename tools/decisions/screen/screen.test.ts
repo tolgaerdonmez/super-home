@@ -37,7 +37,9 @@ test("answer, undo, postpone, ask", async () => {
   const until = today(new Date(Date.now() + 2 * 864e5));
   expect((await post("/api/later", { ...that, until })).status).toBe(200);
   expect(stateOf(store.get("go"))).toBe("later");
+  expect(((await state()) as any).postponed.go).toBe(until);
   expect((await post("/api/undo", { id: "go" })).body.decisions).toHaveLength(1);
+  expect(((await state()) as any).postponed).toEqual({});
 });
 
 test("a card can be closed from the page without sending an answer", async () => {

@@ -18,7 +18,7 @@ export function mountFocus(root, bridge) {
   const searchInput = $("#search"), clearSearch = $("#clear-search"), clearFiltersButton = $("#clear-filters");
 
   let state = null, current = null, look = bridge.look() || "list", kept = false, from = null, finishedBefore = new Set(), listOpen = false, lastDone = null;
-  let scope = "", status = "all", urgency = "all", query = "";
+  let scope = "", status = "waiting", urgency = "all", query = "";
   const askers = {}, shown = new Map(); // id → which of a card's pictures is large, when no option says it
   const norm = (value) => String(value ?? "").replace(/[İIı]/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const isDone = (d) => finishedOnes().some((one) => one.id === d.id);
@@ -40,9 +40,9 @@ export function mountFocus(root, bridge) {
   /** What the filter bar and the status let through. */
   const all = () => unfiltered().filter((d) => matchesScope(d) && matchesStatus(d) && matchesWhen(d) && matchesQuery(d));
   const waiting = () => all().filter((d) => !isDone(d));
-  const narrowed = () => scope !== "" || status !== "all" || urgency !== "all" || query !== "";
+  const narrowed = () => scope !== "" || urgency !== "all" || query !== "";
   function clearFilters() {
-    scope = ""; status = "all"; urgency = "all"; query = ""; searchInput.value = "";
+    scope = ""; status = "waiting"; urgency = "all"; query = ""; searchInput.value = "";
     draw(); main.focus({ preventScroll: true });
   }
 
@@ -66,7 +66,7 @@ export function mountFocus(root, bridge) {
     const fresh = [...finished].find((id) => !finishedBefore.has(id));
     if (fresh) { lastDone = fresh; if (current === fresh) current = next(); main.scrollTo(0, 0); }
     finishedBefore = finished;
-    if (lastDone && !finished.has(lastDone)) { current = lastDone; lastDone = null; }
+    if (lastDone && !finished.has(lastDone)) { if (state.decisions.some((one) => one.id === lastDone)) { current = lastDone; main.scrollTo(0, 0); } lastDone = null; }
     const cards = all();
     if (!cards.some((d) => d.id === current)) current = waiting()[0]?.id ?? null;
     const d = cards.find((one) => one.id === current), card = d ? cardOf(d, state, placeIn(d, cards)) : null;
@@ -233,7 +233,7 @@ export function mountFocus(root, bridge) {
     if (from === null) return;
     const thread = from.thread?.threadId;
     scope = !thread ? "" : state.leads?.[thread] ? `agent:${state.leads[thread]}` : `thread:${thread}`;
-    status = "all"; urgency = "all"; query = ""; searchInput.value = "";
+    status = "waiting"; urgency = "all"; query = ""; searchInput.value = "";
     from = null;
     current = null;
   }
@@ -242,7 +242,7 @@ export function mountFocus(root, bridge) {
   const offOpen = bridge.onOpen((opened) => { from = opened; if (state) { open(); draw(); } });
   // Only what was kept: an echo of an earlier choice comes too late.
   const offLook = bridge.onLook((name) => { if (!kept && LOOKS.includes(name)) { look = name; draw(); } kept = true; });
-  const offState = bridge.onState((next) => { state = next; Object.assign(askers, next.askers); open(); reopened(next.decisions); draw(); });
+  const offState = bridge.onState((next) => { state = next; Object.assign(askers, next.askers); open(); reopened(next.decisions, next.answered, next.postponed, next.lost); draw(); });
   root.querySelector("main")?.focus({ preventScroll: true });
   return () => { offKeys(); offState(); offLook(); offOpen(); offContext(); };
 }

@@ -15,6 +15,21 @@ const DAY = 864e5;
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const day = (text) => new Date(`${text}T12:00:00`);
 
+function cleanStoredViews() {
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const key = sessionStorage.key(i);
+      if (!key?.startsWith("decisions:view:v1:")) continue;
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(key) || "null");
+        if (!saved || !("finished" in saved)) continue;
+        const { finished: _finished, ...rest } = saved;
+        sessionStorage.setItem(key, JSON.stringify(rest));
+      } catch { /* ignore malformed storage */ }
+    }
+  } catch { /* private mode */ }
+}
+
 export function makeView(env = {}) {
   const t3 = env.io ?? globalThis.t3;
   const languageOf = env.languageOf ?? (() => globalThis.t3?.language ?? globalThis.navigator?.language);
@@ -46,7 +61,7 @@ export function makeView(env = {}) {
     persistQueued = true;
     queueMicrotask(() => {
       persistQueued = false;
-      try { sessionStorage.setItem(persistKey, JSON.stringify({ drafts: [...drafts], finished: [...finished], opened: [...opened] })); } catch { /* private mode */ }
+      try { sessionStorage.setItem(persistKey, JSON.stringify({ drafts: [...drafts], opened: [...opened] })); } catch { /* private mode */ }
     });
   };
   const short = (text) => day(text).toLocaleDateString(say().locale, { day: "numeric", month: "long" });
@@ -64,7 +79,7 @@ export function makeView(env = {}) {
   const who = (d) => (d.worker ? `${d.agent} › ${d.worker.split(":")[0]}` : d.agent);
 
   const drafts = new Map(); // id → { option, picks, words }: not sent yet
-  const finished = new Map(); // id → { decision, text, before }: answered here, stays in its place
+  const finished = new Map(); // id → { decision, text, before, kind }: answered or postponed here, until settled or reloaded
   const problems = new Map(); // id → what went wrong
   const unopened = new Map(); // id → an address the reader has to copy
   const pictures = new Map(); // "<id>/<which>" → promise of a data address
@@ -82,11 +97,11 @@ export function makeView(env = {}) {
   /** When each was asked and for which work. It outlives the decision, so what is answered keeps its place. */
   const askedAt = {};
     if (persistKey) {
+      cleanStoredViews();
       try {
         const saved = JSON.parse(sessionStorage.getItem(persistKey) || "null");
         if (saved) {
           for (const [k, v] of saved.drafts ?? []) drafts.set(k, v);
-          for (const [k, v] of saved.finished ?? []) finished.set(k, v);
           for (const k of saved.opened ?? []) opened.add(k);
         }
       } catch { /* ignore malformed storage */ }
@@ -280,9 +295,9 @@ export function makeView(env = {}) {
     let isAsking = false;
     const asking = Object.assign(button("ghost tiny", say().ask, () => { isAsking = !isAsking; choose({ option: null }); void t3.writingBox.focus(); }), { title: say().askHint });
     /** Its question, choices and field start over; what was typed comes back with "undo". */
-    const finish = (text) => () => { finished.set(d.id, { decision: d, text, before: draft(d.id) }); forget(d.id); menu = null; };
+    const finish = (text) => () => { finished.set(d.id, { decision: d, text, before: draft(d.id), kind: "answer" }); forget(d.id); menu = null; };
     // What was typed stays for the day the card comes back.
-    const later = (until, text) => write("later", { id: d.id, wording: d.wording, until }, () => { finished.set(d.id, { decision: d, text, before: draft(d.id) }); cards.delete(d.id); menu = null; });
+    const later = (until, text) => write("later", { id: d.id, wording: d.wording, until }, () => { finished.set(d.id, { decision: d, text, before: draft(d.id), kind: "later" }); cards.delete(d.id); menu = null; });
     const inCard = (selector) => cards.get(d.id)?.element.querySelector(selector);
     const toggleDays = () => { menu = menu === d.id ? null : d.id; notify(); inCard(menu ? ".days button" : "[aria-expanded]")?.focus(); };
     const dayButtons = (due, pick) => postponements(due).map(([name, until]) => { const one = button("small", name, () => pick(until)); one.append(el("span", "", short(until))); return one; });
@@ -503,8 +518,33 @@ export function makeView(env = {}) {
     if (typing && words) queueMicrotask(() => { words.focus({ preventScroll: true }); words.setSelectionRange(...typing); });
     return element;
   }
-  /** Open again, here or elsewhere. */
-  function reopened(decisions) { for (const d of decisions) finished.delete(d.id); persistSoon(); }
+  /** Open again, here or elsewhere; settled answers and postponements leave; stale drafts go. */
+  function reopened(decisions, answered = null, postponed = null, lost = false) {
+    if (lost) return false;
+    const openIds = new Set(decisions.map((d) => d.id));
+    let changed = false;
+    for (const id of openIds) if (finished.delete(id)) { cards.delete(id); changed = true; }
+    if (answered) {
+      for (const [id, entry] of [...finished]) {
+        if (openIds.has(id)) continue;
+        if (entry.kind === "later") {
+          if ((postponed && !(id in postponed)) || id in answered) { finished.delete(id); cards.delete(id); changed = true; }
+        } else {
+          const stage = answered[id];
+          if (stage === undefined || stage === "applied") { finished.delete(id); cards.delete(id); changed = true; }
+        }
+      }
+    }
+    const keep = new Set([...openIds, ...finished.keys()]);
+    if (writingFor) keep.add(writingFor);
+    for (const id of [...drafts.keys()]) if (!keep.has(id)) { drafts.delete(id); changed = true; }
+    for (const key of [...opened]) {
+      const id = key.slice(0, key.indexOf(" "));
+      if (!keep.has(id)) { opened.delete(key); changed = true; }
+    }
+    if (changed) persistSoon();
+    return changed;
+  }
 
   /** Leaves elements that stay where they are: one that is moved loses the focus. */
   function put(parent, elements) {
@@ -514,10 +554,10 @@ export function makeView(env = {}) {
       if (refocusId) { const next = document.getElementById(refocusId); if (next instanceof HTMLTextAreaElement && next !== active && next.isConnected) { next.focus({ preventScroll: true }); const end = next.value.length; next.setSelectionRange(end, end); } }
   }
 
-  return { cardOf, face, onChange, put, reopened, finishedOnes, inOrder, placeIn, isBegun, answerOf, enlarge, pictureAt, who, say, icon, button, el, day, short, stageText, mdInto };
+  return { cardOf, face, onChange, put, reopened, finishedOnes, inOrder, placeIn, isBegun, answerOf, enlarge, pictureAt, who, isWriting: (id) => writingFor === id, say, icon, button, el, day, short, stageText, mdInto };
 }
 
 const defaultView = makeView({ io: globalThis.t3 ?? null, visualsStore: null });
-export const { cardOf, face, finishedOnes, inOrder, isBegun, answerOf, onChange, pictureAt, placeIn, put, reopened, short, stageText, enlarge, who } = defaultView;
+export const { cardOf, face, finishedOnes, inOrder, isBegun, answerOf, onChange, pictureAt, placeIn, put, reopened, short, stageText, enlarge, who, isWriting } = defaultView;
 export { el, icon, button, day };
 export { say } from "./words.js";

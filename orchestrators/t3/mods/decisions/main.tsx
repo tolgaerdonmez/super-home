@@ -605,7 +605,7 @@ function mountCard(root: HTMLElement, bridge: any, props: { input?: { id?: strin
   onChange(draw);
   const offContext = bridge.onContext(draw);
   const offInput = bridge.onInput?.(draw);
-  const offState = bridge.onState((next: any) => { state = next; reopened(next.decisions); draw(); });
+  const offState = bridge.onState((next: any) => { state = next; reopened(next.decisions, next.answered, next.postponed, next.lost); draw(); });
   return () => { offState(); offContext(); offInput?.(); };
 }
 

@@ -77,7 +77,8 @@ test.describe("decisions window filters", () => {
     await expect(agents.getByRole("button", { name: "side-projects 2", exact: true })).toBeVisible();
     await expect(inside.locator("#matches")).toHaveText("5 of 5");
     await expect(inside.locator("#status")).toHaveAttribute("aria-label", "Status");
-    await expect(status.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(status.getByRole("button", { name: "Waiting", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(status.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "false");
 
     // One superagent, with counts under the other filters.
     await agents.getByRole("button", { name: "main 3", exact: true }).click();
@@ -157,19 +158,20 @@ test.describe("decisions window filters", () => {
 
   test("status All/Waiting finds settled ones, live news keep the filter, and no matches clears", async ({ t3, home, page }) => {
     const inside = await openWindow(t3), list = inside.locator("#list"), status = inside.locator("#status"), agents = inside.locator("#agents"), when = inside.locator("#when");
-    // Answer the urgent one; default All keeps it in its place, Waiting hides it.
+    // Answer the urgent one; default Waiting hides it, All keeps it in its place.
     await inside.locator("main .answer").first().click();
     await inside.getByRole("button", { name: "Send the decision" }).click();
     await expect(inside.locator("main h3")).toHaveText(QUESTIONS.colour);
     await expect(inside.locator("#count")).toHaveText("Decisions 1 / 5");
-    await expect(list.locator("li")).toHaveCount(5);
-    await status.getByRole("button", { name: "Waiting", exact: true }).click();
+    await expect(status.getByRole("button", { name: "Waiting", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(list.locator("li")).toHaveCount(4);
     await expect(list).not.toContainText(QUESTIONS.fire);
-    await expect(status.getByRole("button", { name: "Waiting", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(inside.locator("#matches")).toHaveText("4 of 5");
     await status.getByRole("button", { name: "All", exact: true }).click();
+    await expect(status.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(list.locator("li")).toHaveCount(5);
     await expect(list).toContainText(QUESTIONS.fire);
+    await expect(inside.locator("#matches")).toHaveText("5 of 5");
     // The settled row still opens, with its undo.
     await list.getByRole("button", { name: new RegExp(QUESTIONS.fire) }).click();
     await expect(inside.locator("main .card.done")).toContainText(QUESTIONS.fire);
@@ -192,9 +194,11 @@ test.describe("decisions window filters", () => {
     await expect(inside.locator("#matches")).toHaveText("0 of 7");
     await inside.locator("main").getByRole("button", { name: "Clear filters" }).click();
     await expect(inside.locator("#search")).toHaveValue("");
-    await expect(list.locator("li")).toHaveCount(7);
-    await expect(agents.getByRole("button", { name: "All 7", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(list.locator("li")).toHaveCount(6);
+    await expect(agents.getByRole("button", { name: "All 6", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(status.getByRole("button", { name: "Waiting", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(when.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(inside.locator("#matches")).toHaveText("6 of 7");
     await expect(inside.locator("main h3")).toBeVisible();
   });
 

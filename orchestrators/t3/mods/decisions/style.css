@@ -59,6 +59,11 @@ img { margin-top: .5rem; border: 1px solid var(--border); border-radius: var(--r
 .close-actions .close-go { color: var(--destructive, var(--warning-foreground)); }
 .done .close-toggle { flex: none; }
 .done { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--muted-foreground); }
+.waiting-count { font-size: .75rem; line-height: 1rem; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.answered { margin-top: .75rem; }
+.answered-title { margin: 0 0 .375rem; font-size: .75rem; line-height: 1rem; font-weight: 400; color: var(--muted-foreground); }
+.inbox.done-list { gap: .25rem; }
+.inbox.done-list > li { padding: .125rem .25rem; }
 .done > div { flex: 1; min-width: 0; }
 .done b { display: block; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .result { color: var(--foreground); overflow-wrap: anywhere; }

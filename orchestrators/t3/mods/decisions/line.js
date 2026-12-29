@@ -54,7 +54,7 @@ function draw() {
   document.documentElement.lang = say().locale;
   const finished = new Set(finishedOnes().map((d) => d.id)), fresh = [...finished].find((id) => !before.has(id));
   if (fresh) { last = fresh; if (current === fresh && !round) current = null; chosen = false; }
-  if (last && !finished.has(last)) { current = last; last = null; }
+  if (last && !finished.has(last)) { if (state.decisions.some((one) => one.id === last)) current = last; last = null; }
   before = finished;
   const open = waiting().filter((d) => !finished.has(d.id));
   if (round) round.push(...open.map((d) => d.id).filter((id) => !round.includes(id)));
@@ -131,4 +131,4 @@ answerByKeys({
 onChange(draw);
 t3.onContext(draw);
 t3.onOpen((opened) => { lastThread = opened.thread ?? null; thread = opened.thread?.threadId ?? null; current = null; chosen = false; round = opened.action ? [] : null; shows = opened.show ?? null; restore(); draw(); });
-t3.on("state", (next) => { state = next; Object.assign(askers, next.askers); reopened(next.decisions); draw(); });
+t3.on("state", (next) => { state = next; Object.assign(askers, next.askers); reopened(next.decisions, next.answered, next.postponed, next.lost); draw(); });

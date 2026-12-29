@@ -66,12 +66,12 @@ export default ({ dataDir, send, status, watch }) => {
   /** When an answer goes to its agent. The page says how many seconds are left; the moment stays the same, unless a new answer moves it. */
   let goes = {};
   const goesAt = (left = {}) => Object.fromEntries(Object.entries(left).filter(([, seconds]) => seconds > 0).map(([id, seconds]) => { const at = Date.now() + seconds * 1000; return [id, Math.abs((goes[id] ?? 0) - at) < 2500 ? goes[id] : at]; }));
-  function take({ decisions, answered, broken, notes, asked, left, goes: before }, lost = false) {
+  function take({ decisions, answered, broken, notes, asked, left, goes: before, postponed = null }, lost = false) {
     goes = before ?? goesAt(left);
     const { leads, workers: atWork, settled } = team(), records = new Map(decisions.map((d) => [d.id, recordOf(d)])), askers = Object.fromEntries(decisions.map((d) => [d.id, records.get(d.id)?.asker?.address?.thread ?? null]));
     // A settled worker that somebody woke and that asks something counts again. The others are many, and nothing of theirs waits.
     const asking = new Set(Object.values(askers)), workers = [...new Set([...atWork, ...settled.filter((thread) => asking.has(thread))])];
-    const text = JSON.stringify({ decisions, answered, broken, notes, asked, goes, lost, page, leads, askers, workers });
+    const text = JSON.stringify({ decisions, answered, broken, notes, asked, goes, postponed, lost, page, leads, askers, workers });
     moving = lost || Object.values(answered).some((stage) => !FINAL.includes(stage)) || decisions.some((d) => d.thread.at(-1)?.from === "user" && !FINAL.includes(d.progress));
     if (text === last) return;
     last = text;

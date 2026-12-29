@@ -81,6 +81,7 @@ export function serve({ store = new Store(), port = PORT, theme = themeCss, runt
       joined: Object.fromEntries(decisions.filter((d) => stateOf(d) === "open" || (d.answer && stateOf(d) !== "dismissed")).map((d) => [d.id, joinedTo(d.id, decisions).map((x) => ({ id: x.id, ...whoAsked(x), why: x.joins!.why }))]).filter(([, list]) => list!.length)),
       // What became of the answers of the last day, for cards that still stand on the page.
       answered: Object.fromEntries(decisions.filter((d) => stateOf(d) !== "dismissed" && d.answer && Date.now() - Date.parse(d.answer.when) < 864e5).map((d) => [d.id, progressOfAll(d, decisions)])),
+      postponed: Object.fromEntries(decisions.filter((d) => stateOf(d) === "later").map((d) => [d.id, d.later!.until])),
       // Until an answer goes to its agent, or to the first of several.
       left: Object.fromEntries(Object.keys(left).map((id) => [id, Math.min(...[id, ...joinedTo(id, decisions).map((d) => d.id)].flatMap((x) => left[x] ?? []))])),
       decisions: cards.map(({ id, agent, question, why, options, recommended, urgent, due, images, files, html, again, thread, step, asker, review }) =>

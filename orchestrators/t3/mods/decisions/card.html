@@ -18,6 +18,6 @@ function draw() {
 }
 onChange(draw);
 t3.onContext(() => { ready = true; draw(); });
-t3.on("state", (next) => { state = next; reopened(next.decisions); draw(); });
+t3.on("state", (next) => { state = next; reopened(next.decisions, next.answered, next.postponed, next.lost); draw(); });
 </script>
 </html>
