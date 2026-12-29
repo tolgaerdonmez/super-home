@@ -48,7 +48,7 @@ function makeFixture(opts: { activeThread?: string; workers?: Record<string, { t
   cp(path.join(REAL, "orchestrators/t3.md"), path.join(home, "orchestrators/t3.md"));
   cp(path.join(REAL, "tools/decisions/bin/decisions"), path.join(home, "tools/decisions/bin/decisions"));
   fs.chmodSync(path.join(home, "tools/decisions/bin/decisions"), 0o755);
-  for (const f of ["cli.ts", "store.ts", "check.ts", "hook.ts", "deliver.ts", "last-message.ts", "spoken.ts", "turn.ts", "report.ts", "spots.ts", "message-card.ts", "WORKER.md", "AGENT.md"]) {
+  for (const f of ["cli.ts", "store.ts", "check.ts", "hook.ts", "deliver.ts", "last-message.ts", "spoken.ts", "turn.ts", "report.ts", "spots.ts", "message-card.ts", "AGENT.md"]) {
     cp(path.join(REAL, "tools/decisions", f), path.join(home, "tools/decisions", f));
   }
   fs.symlinkSync(path.join(REAL, "tools/decisions/node_modules"), path.join(home, "tools/decisions/node_modules"));
@@ -264,7 +264,7 @@ test("stop hook flags unsaved files and asks without cards, once per turn, and a
   expect(fourth).toBeUndefined();
 });
 
-test("worker gets WORKER.md and decisions stop checks (unapplied answer stops once)", async () => {
+test("worker gets the canonical AGENT.md prompt and decisions stop checks (unapplied answer stops once)", async () => {
   const { home } = makeFixture({ activeThread: "SUPER-1", workers: { "WORKER-7": { task: "t3-plugins: worker job" } } });
   process.env.T3CODE_THREAD_ID = "WORKER-7";
   const when = new Date(Date.now() - 120_000).toISOString();
@@ -347,7 +347,7 @@ test("worker registered in threads.json a moment after Pi starts is still recogn
   }, 200);
   try {
     const res = await pi.emit("before_agent_start", { systemPrompt: "BASE", messageType: "user" }, ctx);
-    expect(res.systemPrompt).toContain("Decisions that belong to the user");
+    expect(res.systemPrompt).toContain("## Rich decision brief");
     expect(active()).toContain("mcp__t3-code__t3_thread_send");
   } finally {
     clearTimeout(timer);

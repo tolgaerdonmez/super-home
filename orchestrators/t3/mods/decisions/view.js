@@ -344,9 +344,9 @@ export function makeView(env = {}) {
     // Its row folded it open by the question, so the question folds it again. Marking its words doesn't.
     if (face.fold) question.onclick = () => { if (String(getSelection()) === "") face.fold(d.id); };
     card.setAttribute("aria-labelledby", question.id);
-    card.append(question, md("p", "why", d.why));
+    card.append(question, md("div", "why", d.why));
     if (closing === d.id) card.append(closeConfirm(d));
-    if (d.changed) card.append(md("p", "why", say().again(d.changed)));
+    if (d.changed) card.append(md("div", "why", say().again(d.changed)));
     if (d.files.length > 0) {
       const files = el("div", "files");
       files.append(...d.files.map((name, file) => { const one = button("small", name, () => open(d.id, `${d.page}file/${d.id}/${file}`)); one.setAttribute("role", "link"); return one; }));

@@ -19,6 +19,28 @@ const MD = {
   review: [{ id: "corner", question: "**Corners**?", recommended: "round", options: [{ id: "round", label: "*Round*", detail: "like `so`" }, { id: "square", label: "Square" }] }],
   thread: [{ from: "agent", text: "Agent **note**", when: "2030-01-01T00:00:00Z" }, { from: "user", text: "User `question` with [link](https://example.net)", when: "2030-01-01T00:00:01Z" }],
 };
+const LONG_WHY = [
+  "## Context and current state",
+  "The **new page** is built and the user has not read this thread. " + "Background detail explains the actors, terms and current state. ".repeat(28),
+  "## Why now",
+  "The release waits for this choice. " + "The deadline is Friday and the stakes are a delayed launch. ".repeat(8),
+  "## Options and trade-offs",
+  "- Keep: low risk, reversible, about 10 minutes.\n- Move: more work, more risk, faster later. " + "Recommendation reasoning is honest about the trade-off. ".repeat(10),
+  "## Unknowns and assumptions",
+  "The load estimate is not verified. " + "Assumption: the content will not change before launch. ".repeat(8),
+  "## Sources and links",
+  "Docs: https://example.com/a-very-long-path-that-must-wrap-cleanly-" + "x".repeat(100),
+].join("\n\n");
+const LONG = {
+  id: "long", agent: "main", task: "job", asked: "2030-01-02",
+  question: "Should we **keep** the current layout or move to the new one?",
+  why: LONG_WHY,
+  options: [
+    { id: "a", label: "Keep the current layout", detail: "What happens: the page stays as it is; no migration, about 10 minutes, reversible by one revert.\n\n- Effort: small\n- Risk: low\n- Who acts: the agent" },
+    { id: "b", label: "Move to the new layout", detail: "What happens: the agent rewrites the page, tests it and sends a preview; about half a day, the old page remains in git." },
+  ],
+  recommended: "a",
+};
 const PLAIN = {
   id: "plain", agent: "main", task: "job", asked: "2030-01-01",
   question: "Plain question?", why: "First plain line\nSecond plain line",
@@ -48,6 +70,7 @@ export const test = base.extend<{ home: Home }>({
     home.team("main", threads.alpha, [threads.alpha1]);
     home.write("agents/main/decisions/md.json", { ...MD, ...asked(threads.alpha) });
     home.write("agents/main/decisions/plain.json", { ...PLAIN, ...asked(threads.alpha) });
+    home.write("agents/main/decisions/long.json", { ...LONG, ...asked(threads.alpha) });
     await home.start();
     desk.data("decisions", "settings.json", { home: home.root, page: home.url, start: false });
     fs.cpSync(path.join(OWN, "decisions"), path.join(desk.own, "decisions"), { recursive: true });
@@ -161,4 +184,47 @@ test("standalone phone page renders Markdown safely and keeps answers", async ({
   await expect.poll(() => home.read("md").answer?.picks?.corner).toBe("square");
   expect(wrong).toEqual([]);
   await context.close();
+});
+
+
+test("long rich briefs and option details display and scroll in T3 and on the phone", async ({ t3, page, home, browser }) => {
+  const wrong: string[] = [];
+  page.on("pageerror", (error) => wrong.push(error.message));
+  await t3.entry("decisions").click();
+  const panel = drawnFrame(t3, "panel");
+  const card = await unfold(panel, "Should we");
+  await expect(card.locator(".why h2").first()).toHaveText("Context and current state");
+  await expect(card.locator(".why ul li")).toHaveCount(2);
+  await expect(card.locator(".option", { hasText: "Keep the current layout" }).locator(".detail")).toContainText("Effort: small");
+  const fits = async (locator: any) => expect(await locator.evaluate((el: HTMLElement) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await fits(card);
+  await card.locator(".option", { hasText: "Move to the new layout" }).click();
+  await expect(card.locator(".option", { hasText: "Move to the new layout" })).toHaveAttribute("aria-pressed", "true");
+
+  await t3.openIn("decisions", "in a window");
+  await t3.windowStands();
+  const modal = drawnFrame(t3, "modal");
+  await modal.locator("#list .row", { hasText: "Should we" }).click();
+  await expect(modal.locator("main .why h2").first()).toHaveText("Context and current state");
+  await expect(modal.locator("main .why ul li")).toHaveCount(2);
+  const scroller = await modal.locator("main").evaluate((el: HTMLElement) => ({ overflow: getComputedStyle(el).overflowY, scrollable: el.scrollHeight > el.clientHeight }));
+  expect(scroller.overflow).toBe("auto");
+  expect(scroller.scrollable).toBe(true);
+  await modal.locator("main").evaluate((el: HTMLElement) => { el.scrollTop = el.scrollHeight; });
+  await expect(modal.locator("main .options").last()).toBeVisible();
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const phone = await context.newPage();
+  phone.on("pageerror", (error) => wrong.push(error.message));
+  await phone.goto(home.url);
+  const phoneCard = phone.locator(".card", { hasText: "Should we" });
+  await expect(phoneCard.locator(".why h2").first()).toHaveText("Context and current state");
+  await expect(phoneCard.locator(".why ul li")).toHaveCount(2);
+  await expect(phoneCard.locator(".option", { hasText: "Move to the new layout" }).locator(".detail")).toContainText("half a day");
+  await fits(phoneCard);
+  expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await phoneCard.locator(".option", { hasText: "Move to the new layout" }).click();
+  await expect(phoneCard.locator(".option", { hasText: "Move to the new layout" })).toHaveAttribute("aria-pressed", "true");
+  await context.close();
+  expect(wrong).toEqual([]);
 });

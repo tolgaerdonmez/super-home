@@ -402,7 +402,7 @@ function openCard(d, place) {
   const question = md("h3", "", d.question);
   question.id = `q-${d.id}`;
   card.setAttribute("aria-labelledby", question.id);
-  card.append(top, question, md("p", "why", d.why));
+  card.append(top, question, md("div", "why", d.why));
   if (closing === d.id) {
     const confirm = el("div", "close-confirm");
     confirm.id = `close-${d.id}`;
@@ -426,8 +426,8 @@ function openCard(d, place) {
     confirm.append(el("p", "", "Agent'a bir şey gönderilmez; kart kapanır."), note, row);
     card.append(confirm);
   }
-  if (d.joined.length) card.append(...d.joined.map((x) => md("p", "why also", `${one(x)}: ${x.why}`)));
-  if (d.changed) card.append(md("p", "why changed", `Yeniden soruluyor, çünkü: ${d.changed}`));
+  if (d.joined.length) card.append(...d.joined.map((x) => md("div", "why also", `${one(x)}: ${x.why}`)));
+  if (d.changed) card.append(md("div", "why changed", `Yeniden soruluyor, çünkü: ${d.changed}`));
   if (d.files.length) {
     const files = el("div", "files");
     files.append(...d.files.map((name, i) => Object.assign(el("a", "", name), { href: `/file/${d.id}/${i}`, target: "_blank", rel: "noreferrer" })));

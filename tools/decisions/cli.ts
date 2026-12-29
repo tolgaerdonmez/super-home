@@ -7,7 +7,7 @@ import { AxiError, runAxiCli } from "axi-sdk-js";
 import { HTML_VISUAL_HEIGHT, publishHtml, validHtmlHeight } from "./t3-html.ts";
 import { loadOrchestrators } from "../../orchestrators/orchestrator.ts";
 import { Courier, here, sameAddress } from "./deliver.ts";
-import { answerText, type Asker, cardOf, type Decision, type HtmlVisual, type Item, isWorkflowPart, joinedTo, LIMITS, notesOf, type Option, owesReply, Refused, stateOf, STEP, Store, today, unheard } from "./store.ts";
+import { answerText, type Asker, cardOf, type Decision, type HtmlVisual, type Item, isWorkflowPart, joinedTo, notesOf, type Option, owesReply, Refused, stateOf, STEP, Store, today, unheard } from "./store.ts";
 import { markedFiles } from "./spots.ts";
 
 const store = new Store();
@@ -15,12 +15,14 @@ const orchestrators = await loadOrchestrators(store.home);
 // Workers run it from another project's folder.
 const RUN = process.env.DECISIONS_COMMAND ?? `bun ${process.cwd() === store.home ? "" : `${store.home}/`}tools/decisions/cli.ts`;
 const HELP: Record<string, string> = {
-  ask: `usage: ${RUN} ask <id> --task <slug> --question "..." --why "..." (options | --step | --open | --review <file>)
+  ask: `usage: ${RUN} ask <id> --task <slug> --question "..." --why "<decision brief>" (options | --step | --open | --review <file>)
 One question, one card. Several cards are fine: the page shows those of one task together, in your order.
-Longest texts, in characters: question ${LIMITS.question}, why ${LIMITS.why}, label ${LIMITS.label}, detail ${LIMITS.detail}. Longer ones are refused.
+A card must stand alone for a user who has not read your thread: define actors/terms, current state, what was tried/learned, key numbers, constraints, affected paths/projects. Write in the user's language, in plain words; Markdown is allowed in question, --why and option label/detail. No chat-dependent phrases; links go in --why, never inside an option.
+--why is the full decision brief in Markdown (not a caption): 1) context/current state, 2) why now / what is blocked / deadline / stakes, 3) options/trade-offs + recommendation with honest reasoning and risks, 4) unknowns/assumptions/not verified, 5) sources/links/files. Long evidence goes in --file, never "in the chat".
+There are no fixed character limits; keep the card focused and proportionate (not a log dump).
 --task can be left out in a worker's thread: it is then the worker's own task.
 options:
-  --option "id=Label"            2 to 4 times; "id=Label :: one line of detail" is fine too
+  --option "id=Label :: detail"  2 to 4 times; detail is Markdown: what happens next, effort/time/cost/risk, reversibility, who acts
   --recommend <id>               required with options: what you would do
   --step                         something only the user can do (log in, delete, sign); they answer done, not needed, won't, or pick a day
   --open                         no options: only the user knows the answer
@@ -35,7 +37,7 @@ options:
   --image "id=path"              what that option looks like; the user picks it by its picture. Repeatable
   --image <path>                 a picture for the whole question. Repeatable
   --file <path>                  a document the user can open from the card, also on the phone. Repeatable
-  --html "[id=]path.html"          self-contained HTML diagram/chart (inline CSS/SVG/JS, T3 theme vars), rendered in T3 by T3's own HtmlRenderFrame.
+  --html "[id=]path.html"          self-contained HTML diagram/chart (inline CSS/SVG/JS, T3 theme vars --background/--foreground/--card/--border/--muted-foreground/--primary), rendered in T3 by T3's own HtmlRenderFrame.
                                  Plain path: card-level (up to 4, repeatable). "id=path": for one option. Phone shows caption + static view; no CDNs, no vh.
   --html-height <px>             initial height of --html visuals: 80..2000 (default 360); the frame then grows to fit its content
   --again <id> --changed "..."   asks an answered decision once more
@@ -45,12 +47,12 @@ options:
 Normal asks are answered to the thread that asked; a workflow ask is answered to the workflow wait as a signal, with the user's notes under single options or on spots of a picture if they wrote any. Go on with what does not depend on it, then end your turn.
 A decision inside a worker's task is asked by the worker and answered to the worker. Scope, priorities, merging, publishing, money and messages to others are its superagent's.
 example:
-  ${RUN} ask site-colour --task new-site --question "Blue or green for the buttons?" --why "Both pass the contrast check; the pages wait for this." --option "blue=Blue" --option "green=Green :: closer to the logo" --recommend blue`,
+  ${RUN} ask site-colour --task new-site --question "Blue or green for the buttons?" --why "**Context:** the new site is ready and its pages wait for this. **Options:** both pass the contrast check; green is closer to the logo. **Recommendation:** blue, because the rest of the page already uses it. **Unknowns:** none." --option "blue=Blue :: matches the current pages; easy to change later" --option "green=Green :: closer to the logo; touches 6 CSS variables" --recommend blue`,
   join: `usage: ${RUN} join <card> --why "..." [--task <slug>]
 Another agent already asks the user to do the very thing you wait for (a login, a command to run): wait for that card instead of asking again. One answer then reaches everybody.
 Only cards made with --step. A yes to another agent is not a yes to you: \`ask\` your own.
 Read the card first (\`${RUN} show <card>\`). Only when its answer, whatever it is, settles your case too. A question that is merely similar gets its own \`ask\`.
---why   one line, at most ${LIMITS.detail} characters: what you do after it. The user sees it
+--why   one line: what you do after it. The user sees it
 You get an id of your own for \`apply\` and \`withdraw\`; both are yours alone and change nothing for the others.
 Open cards of everybody: ${RUN} list --open`,
   revise: `usage: ${RUN} revise <id> [--task --question --why --option --recommend --step --open --due --urgent --image --file --html --html-height --clear-html]\nOnly the given fields change. New --option values replace all options, new --image values all images, new --file values all files, new --html values all card/option HTML visuals. --clear-html removes all HTML visuals.`,

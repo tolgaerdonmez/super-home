@@ -34,11 +34,17 @@ function stop(text: string, { said = TASK, sent = [] as string[], thread = "W", 
 }
 const card = (thread = "W") => store.ask({ id: "send-it", agent: "main", task: "job", question: "Send it?", why: "Ready.", options: STEP, recommended: null, step: true, asked: today(), asker: { runtime: "t3code", address: { thread } } });
 
-test("a worker starts with its rules, and the command says its own name", () => {
-  expect(hook("start", {}).out).toContain("decisions ask --help");
+test("a worker starts with one canonical prompt, and the command says its own name", () => {
+  const dir = path.resolve(import.meta.dir), canonical = fs.readFileSync(path.join(dir, "AGENT.md"), "utf8");
+  expect(fs.realpathSync(path.join(dir, "WORKER.md"))).toBe(fs.realpathSync(path.join(dir, "AGENT.md")));
+  expect(fs.readFileSync(path.join(dir, "WORKER.md"), "utf8")).toBe(canonical);
+  expect(hook("start", {}).out.trim()).toBe(canonical.trim());
+  expect(canonical).toContain("## Rich decision brief");
+  expect(canonical).toContain("Chat-ending shortcut only for simple choices");
   const help = run([path.join(import.meta.dir, "bin/decisions"), "ask", "--help"], "W", "", { PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin` });
   expect(help.code).toBe(0);
   expect(help.out).toContain("usage: decisions ask");
+  expect(help.out).toContain("decision brief");
 });
 
 test("an answer the worker knows and has not carried out stops it once", () => {

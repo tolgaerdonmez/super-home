@@ -24,7 +24,7 @@ body { padding: 0; grid-template: auto minmax(0, 1fr) auto / 18rem minmax(0, 1fr
 #list .done .asked { color: var(--muted-foreground); }
 
 /* Above it stands T3 Code's button to close the window. */
-main { grid-row: 2; grid-column: 2; display: block; max-width: none; margin: 0; padding: 2.75rem 1.5rem 1.5rem; }
+main { grid-row: 2; grid-column: 2; display: block; min-height: 0; max-width: none; margin: 0; padding: 2.75rem 1.5rem 1.5rem; overflow: auto; overscroll-behavior: contain; }
 main > .card { max-width: 60rem; margin: 0 auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 main h3 { margin: .25rem 0 .5rem; font-size: 1.125rem; font-weight: 600; line-height: 1.75rem; text-wrap: balance; }
 main .why { max-width: 72ch; }

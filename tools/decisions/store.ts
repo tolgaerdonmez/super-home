@@ -136,8 +136,6 @@ function unreadable(text: string, hasFile: boolean): string | undefined {
   const paths = text.replace(/https?:\/\/\S+/g, "").match(/[^\s"'(]+\/[^\s"')]+\.(pdf|docx?|xlsx|pptx|md|html?)(?![\p{L}\d])/iu);
   return paths && !hasFile ? `the user cannot open ${paths[0]} from its path; give it with --file` : undefined;
 }
-export const LIMITS = { question: 140, why: 400, label: 60, detail: 160 };
-
 export function today(at = new Date()): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
@@ -373,22 +371,21 @@ export class Store {
 
   private validate(d: Decision) {
     const wrong: string[] = [];
-    const text = (name: string, value: string, most: number) => {
+    const text = (name: string, value: string) => {
       if (!value?.trim()) wrong.push(`${name} is empty`);
-      else if (value.length > most) wrong.push(`${name} has ${value.length} characters, at most ${most}`);
     };
     if (!SLUG.test(d.id)) wrong.push("the id must be lowercase words joined with '-'");
-    text("question", d.question, LIMITS.question);
-    text("why", d.why, LIMITS.why);
+    text("question", d.question);
+    text("why", d.why);
     if (d.review) {
       if (!d.review.length || d.review.length > 30) wrong.push("a review has 1 to 30 items");
       if (new Set(d.review.map((i) => i.id)).size !== d.review.length) wrong.push("two items have the same id");
       for (const i of d.review) {
         if (!SLUG.test(i.id ?? "")) wrong.push(`item id '${i.id}' must be lowercase words joined with '-'`);
-        text(`question of '${i.id}'`, i.question, LIMITS.question);
+        text(`question of '${i.id}'`, i.question);
         if (!Array.isArray(i.options) || i.options.length < 2 || i.options.length > 4) { wrong.push(`item '${i.id}' needs 2 to 4 options: what was chosen and what else is possible`); continue; }
         if (i.html !== undefined && !isHtmlVisual(i.html)) wrong.push(`HTML visual on review item '${i.id}' is malformed`);
-        for (const o of i.options) { if (!SLUG.test(o.id ?? "")) wrong.push(`option id '${o.id}' of '${i.id}' must be lowercase words joined with '-'`); text(`label '${o.id}' of '${i.id}'`, o.label, LIMITS.label); if (o.detail !== undefined) text(`detail '${o.id}' of '${i.id}'`, o.detail, LIMITS.detail); if (o.html !== undefined && !isHtmlVisual(o.html)) wrong.push(`HTML visual on option '${o.id}' of '${i.id}' is malformed`); }
+        for (const o of i.options) { if (!SLUG.test(o.id ?? "")) wrong.push(`option id '${o.id}' of '${i.id}' must be lowercase words joined with '-'`); text(`label '${o.id}' of '${i.id}'`, o.label); if (o.detail !== undefined) text(`detail '${o.id}' of '${i.id}'`, o.detail); if (o.html !== undefined && !isHtmlVisual(o.html)) wrong.push(`HTML visual on option '${o.id}' of '${i.id}' is malformed`); }
         if (new Set(i.options.map((o) => o.id)).size !== i.options.length) wrong.push(`two options of '${i.id}' have the same id`);
         if (!i.options.some((o) => o.id === i.recommended)) wrong.push(`'recommended' of '${i.id}' must name the option that was chosen`);
       }
@@ -397,8 +394,8 @@ export class Store {
     if (d.options.length === 1 || d.options.length > 4) wrong.push("give 2 to 4 options, or --open when only the user knows the answer");
     for (const o of d.options) {
       if (!SLUG.test(o.id)) wrong.push(`option id '${o.id}' must be lowercase words joined with '-'`);
-      text(`label of '${o.id}'`, o.label, LIMITS.label);
-      if (o.detail !== undefined) text(`detail of '${o.id}'`, o.detail, LIMITS.detail);
+      text(`label of '${o.id}'`, o.label);
+      if (o.detail !== undefined) text(`detail of '${o.id}'`, o.detail);
       if (o.html !== undefined && !isHtmlVisual(o.html)) wrong.push(`HTML visual on option '${o.id}' is malformed`);
     }
     if (d.html !== undefined) {
@@ -500,7 +497,7 @@ export class Store {
       const mine = [card, ...joinedTo(card.id, decisions)].find(me);
       if (mine) throw new Refused(`This thread waits for it already, as '${mine.id}'`);
       if (!why) throw new Refused("--why is empty: say in one line what you will do after it");
-      if (why.length > LIMITS.detail || why.includes("\n")) throw new Refused(`--why is one line of at most ${LIMITS.detail} characters`);
+      if (why.includes("\n")) throw new Refused("--why must be one line");
       const problem = unreadable(why, false);
       if (problem) throw new Refused(`Not saved: ${problem}`);
       if (!this.tasks(who.agent).has(who.task)) throw new Refused(`agents/${who.agent}/backlog.md has no task '${who.task}'`, [`Its tasks: ${[...this.tasks(who.agent).keys()].join(", ") || "none"}`]);

@@ -7,8 +7,8 @@
  * - `decisions` is put on PATH.
  * - T3's deferred `mcp__t3-code__*` tools are activated so the model sees them without `tool_search`.
  * - Superagent: home.py's session-start context, pre-tool, post-tool and stop hooks run at Pi's boundaries.
- * - Worker (provider homePi, or any worker recorded in threads.json): WORKER.md is in the prompt and
- *   tools/decisions/hook.ts checks the end of its turn.
+ * - Worker (provider homePi, or any worker recorded in threads.json): the canonical AGENT.md decision
+ *   prompt is in the prompt and tools/decisions/hook.ts checks the end of its turn.
  *
  * Loaded in two ways:
  *   - home superagents: `.pi/extensions/home.ts` in home's root (auto-discovered from cwd).
@@ -253,13 +253,13 @@ export default function homePiExtension(pi: any) {
 
     activateTools(pi, WORKER_T3_TOOLS);
     if (!workerRulesCache) {
-      try { workerRulesCache = fs.readFileSync(path.join(p.decisions, "WORKER.md"), "utf8").trim(); } catch { workerRulesCache = ""; }
+      try { workerRulesCache = fs.readFileSync(path.join(p.decisions, "AGENT.md"), "utf8").trim(); } catch { workerRulesCache = ""; }
     }
     const workerNote = [
       `You are a home worker running on Pi. \`decisions\` is on PATH (or run \`bun ${path.join(p.decisions, "cli.ts")}\`).`,
       `Report to your superagent with the MCP tool \`mcp__t3-code__t3_thread_send\` (already in your active tools): \`threadId\` = your superagent's thread id (at the end of your brief), \`mode: "queue"\`, and a message of at most 5 lines: task slug, result, what you need from it, report path.`,
       `Write your full report to \`${p.home}/tmp/<task-slug>/report.md\` (not inside your worktree): home's stop and settle checks look for that exact file and its \`## Chosen for the user\` section. Follow \`${p.home}/orchestrators/t3/brief.md\`.`,
-      `When you ask the user with \`decisions ask\`, the card itself reaches them — do NOT also send the question via \`t3_thread_send\`. Their answer arrives here as a message starting with \`[Karar kutusu]\`; carry it out, then run \`decisions apply <id> --result "..."\`. Never start threads or subagents of your own.`,
+      `Follow the canonical decision prompt below; never start threads or subagents of your own.`,
     ].join("\n");
     return { systemPrompt: `${event.systemPrompt}\n\n${workerNote}${workerRulesCache ? "\n\n" + workerRulesCache : ""}` };
   });

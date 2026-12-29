@@ -1,4 +1,4 @@
-// The hooks of a worker (hooks/hooks.json): `start` prints its rules, `stop` checks the end of its turn.
+// The hooks of a worker (hooks/hooks.json): `start` prints the canonical rules (AGENT.md), `stop` checks the end of its turn.
 // Exit code 2 stops the agent once and shows it stderr. Anything that goes wrong here lets it end its turn.
 import fs from "node:fs";
 import path from "node:path";
@@ -48,7 +48,7 @@ async function problems(input: Input): Promise<string[]> {
 }
 
 if (process.argv[2] === "start") {
-  console.log(fs.readFileSync(path.join(import.meta.dir, "WORKER.md"), "utf8").trim());
+  console.log(fs.readFileSync(path.join(import.meta.dir, "AGENT.md"), "utf8").trim());
 } else {
   let found: string[] = [];
   try {

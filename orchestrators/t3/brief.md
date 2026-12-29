@@ -17,4 +17,4 @@ Your brief names your task slug and the superagent's thread. `<home>` is the fol
 
 ## Optional: Decision inbox
 
-If `<home>/tools/decisions` is enabled in this workspace, read `<home>/tools/decisions/WORKER.md` and ask user-facing decisions directly with `decisions ask` (or `bun <home>/tools/decisions/cli.ts ask`) instead of burying them in reports.
+If `<home>/tools/decisions` is enabled in this workspace, follow the single canonical prompt in `<home>/tools/decisions/AGENT.md` (also reachable as `WORKER.md`) and ask user-facing decisions directly with `decisions ask` (or `bun <home>/tools/decisions/cli.ts ask`) instead of burying them in reports.

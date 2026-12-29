@@ -33,7 +33,7 @@ When a task is done, move what lasts into the project's docs or `wiki/` (one fac
 
 ## Optional: Decision inbox
 
-If `tools/decisions/` is enabled in this workspace, read `tools/decisions/AGENT.md` and send user-facing choices through the decision inbox.
+If `tools/decisions/` is enabled in this workspace, follow the canonical prompt in `tools/decisions/AGENT.md` and send user-facing choices through the decision inbox.
 
 ## Saving
 

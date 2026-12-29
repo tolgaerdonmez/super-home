@@ -78,7 +78,7 @@ Your workspace's `tools/decisions/` folder provides:
 
 - `bun tools/decisions/cli.ts` — the superagent CLI (`ask`, `answer`, `apply`, `withdraw`, `later`, `join`, …). In Claude Code workers it is available as `decisions` via the worker plugin.
 - `screen/` — the standalone web page (`bun tools/decisions/screen/open.ts`, default `http://127.0.0.1:4390`), meant for the Mac and the owner's phone over Tailscale. It has the same cards, notes, pictures and full keyboard support, in its own Turkish chrome.
-- `AGENT.md` and `WORKER.md` — rules agents follow when asking and carrying out decisions.
+- `AGENT.md` — the single canonical prompt agents follow when asking and carrying out decisions (`WORKER.md` is a symlink to the same content for workers).
 
 Set it up once per clone with `cd tools/decisions && bun install --frozen-lockfile`; full details, including the phone/Tailscale setup, are in [tools/decisions/README.md](../../../../tools/decisions/README.md).
 

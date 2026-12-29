@@ -14,7 +14,7 @@ body.alone { padding: 0; }
 .top .ghost { margin-right: -.375rem; }
 .soon { color: var(--warning-foreground); }
 h3 { margin: .125rem 0 .25rem; overflow-wrap: anywhere; }
-.why { color: var(--muted-foreground); overflow-wrap: anywhere; }
+.why { margin: 0; color: var(--muted-foreground); overflow-wrap: anywhere; }
 .why + .why { margin-top: .25rem; }
 .link { color: inherit; font-weight: 400; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); overflow-wrap: anywhere; }
 .link:hover { color: var(--foreground); text-decoration-color: currentColor; }
@@ -30,6 +30,7 @@ img { margin-top: .5rem; border: 1px solid var(--border); border-radius: var(--r
 .options { margin: .5rem -.375rem 0; }
 /* Never louder than the name beside it. */
 .answer .badge { margin-left: .375rem; vertical-align: 1px; color: var(--muted-foreground); }
+.detail { overflow-wrap: anywhere; }
 .answer .again { display: none; margin-left: .5rem; font-size: .75rem; font-weight: 400; color: var(--muted-foreground); }
 .answer[aria-pressed="true"] .again { display: inline; }
 /* Keys pick only above the writing box and in the window. */

@@ -56,13 +56,13 @@ describe("the message card format", () => {
     no(`${card()}\n\nThat is all.`);
   });
 
-  test("enforces the inbox limits", () => {
-    expect(messageCard(card(`Q${"x".repeat(138)}?`))).not.toBeNull(); // 140
-    expect(messageCard(card(`Q${"x".repeat(139)}?`))).toBeNull(); // 141
-    expect(messageCard(card(undefined, `1. ${"x".repeat(60)} (recommended)\n2. B`))).not.toBeNull();
-    expect(messageCard(card(undefined, `1. ${"x".repeat(61)} (recommended)\n2. B`))).toBeNull();
-    expect(messageCard(card(undefined, undefined, "x".repeat(400)))).not.toBeNull();
-    expect(messageCard(card(undefined, undefined, "x".repeat(401)))).toBeNull();
+  test("long content is accepted without character caps", () => {
+    const question = `Should we ${"really ".repeat(70)}ship?`;
+    const label = `Label ${"wide ".repeat(50)}`.trim();
+    const why = "why ".repeat(1500).trim();
+    expect(messageCard(card(question, `1. ${label} (recommended)\n2. B`, why))).toEqual({
+      question, why, options: [{ label, recommended: true }, { label: "B", recommended: false }],
+    });
   });
 });
 

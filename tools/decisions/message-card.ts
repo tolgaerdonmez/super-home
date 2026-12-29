@@ -1,11 +1,12 @@
 // A last message can become a card by itself, without understanding: only the exact form counts.
+// This chat-ending shortcut is for simple choices; rich briefs use `decisions ask` (AGENT.md).
 // A bold question ending in `?`, the paragraph above it as `why`, and 2 to 4 numbered options with exactly one
 // marked `(recommended)` or `(önerilen)`.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { sameAddress } from "./deliver.ts";
-import { type Asker, type Decision, LIMITS, Refused, stateOf, Store, today } from "./store.ts";
+import { type Asker, type Decision, Refused, stateOf, Store, today } from "./store.ts";
 
 export type ParsedCard = { question: string; why: string; options: { label: string; recommended: boolean }[] };
 
@@ -13,7 +14,7 @@ const RECOMMENDED = /\s*\((recommended|önerilen)\)\s*$/iu;
 const BOLD_QUESTION = /^\*\*([^*]+)\*\*$/;
 const NUMBERED = /^([1-9]\d*)\.\s+(.+)$/;
 
-/** The card a message ends in, or null when its ending is not exactly the format or breaks the inbox limits. */
+/** The card a message ends in, or null when its ending is not exactly the format. */
 export function messageCard(text: unknown): ParsedCard | null {
   if (typeof text !== "string") return null;
   const lines = text.replace(/\r\n?/g, "\n").split("\n").map((line) => line.replace(/[ \t]+$/, ""));
@@ -37,7 +38,7 @@ export function messageCard(text: unknown): ParsedCard | null {
     let label = match[2]!.trim();
     const mark = label.match(RECOMMENDED);
     if (mark) label = label.slice(0, mark.index!).trim();
-    if (!label || label.length > LIMITS.label) return null;
+    if (!label) return null;
     options.push({ label, recommended: Boolean(mark) });
   }
   if (options.filter((o) => o.recommended).length !== 1) return null;
@@ -48,7 +49,7 @@ export function messageCard(text: unknown): ParsedCard | null {
   const bold = (lines[at] ?? "").match(BOLD_QUESTION);
   if (!bold) return null;
   const question = bold[1]!.trim();
-  if (!question.endsWith("?") || question === "?" || question.length > LIMITS.question) return null;
+  if (!question.endsWith("?") || question === "?") return null;
 
   // A blank line, then the paragraph directly above the question is the reason.
   at--;
@@ -60,7 +61,7 @@ export function messageCard(text: unknown): ParsedCard | null {
     at--;
   }
   const why = paragraph.filter(Boolean).join(" ").trim();
-  if (!why || why.length > LIMITS.why) return null;
+  if (!why) return null;
   return { question, why, options };
 }
 

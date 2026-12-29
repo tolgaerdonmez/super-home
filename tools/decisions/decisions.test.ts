@@ -118,11 +118,37 @@ test("incomplete questions are refused", () => {
   expect(() => store.ask(make({ recommended: null }))).toThrow("recommend");
   expect(() => store.ask(make({ options: [{ id: "yes", label: "Yes" }] }))).toThrow("2 to 4");
   expect(() => store.ask(make({ why: " " }))).toThrow("why is empty");
-  expect(() => store.ask(make({ question: "x".repeat(141) }))).toThrow("at most 140");
+  expect(() => store.ask(make({ question: "  " }))).toThrow("question is empty");
   expect(() => store.ask(make({ due: "2026-02-31" }))).toThrow("real date");
   expect(() => store.ask(make({ id: "../x" }))).toThrow("id");
   expect(() => store.ask(make({ task: "nope" }))).toThrow("no task");
   expect(store.read().decisions).toEqual([]);
+});
+
+test("rich decision briefs and long option details have no character cap", () => {
+  const question = `Ship the ${"very ".repeat(60)}long release?`;
+  const why = [
+    "## Context / current state", "The site is ready. " + "background ".repeat(250),
+    "## Why now", "The release waits. " + "stakes ".repeat(250),
+    "## Options and trade-offs", "- Blue: matches the pages. " + "reasoning ".repeat(250),
+    "## Unknowns", "None verified. " + "assumption ".repeat(250),
+    "## Sources", "https://example.com/release " + "evidence ".repeat(250),
+  ].join("\n\n");
+  const label = `Label ${"wide ".repeat(40)}`.trim();
+  const detail = `What happens: ${"effort and risk ".repeat(100)}`.trim();
+  expect(question.length).toBeGreaterThan(240);
+  expect(why.length).toBeGreaterThan(4000);
+  expect(label.length).toBeGreaterThan(120);
+  expect(detail.length).toBeGreaterThan(1200);
+  expect(cli(["ask", "rich", "--task", "job", "--question", question, "--why", why, "--option", `yes=${label} :: ${detail}`, "--option", "no=No", "--recommend", "yes"]).code).toBe(0);
+  const d = store.get("rich");
+  expect([d.question, d.why, d.options[0]!.label, d.options[0]!.detail]).toEqual([question, why, label, detail]);
+  expect(cli(["show", "rich"]).out).toContain("## Sources");
+
+  store.ask(make({ id: "login-long", step: true, recommended: null, options: [{ id: "done", label: "Done" }, { id: "wont", label: "Won't" }] }));
+  const longWhy = "then I continue ".repeat(120).trim();
+  expect(store.join("login-long", { agent: "main", task: "calm", why: longWhy, asker: { runtime: "t3code", address: { thread: "W3" } } }).joins!.why).toBe(longWhy);
+  expect(() => store.join("login-long", { agent: "main", task: "calm", why: "a\nb", asker: { runtime: "t3code", address: { thread: "W4" } } })).toThrow("one line");
 });
 
 test("an answered question is not asked again without a reason", () => {
@@ -684,7 +710,7 @@ describe("several agents wait for one card", () => {
     expect(() => join("W")).toThrow("already, as 'login'");
     join(); expect(() => join()).toThrow("already, as 'login-calm'");
     expect(() => join("W3", { why: " " })).toThrow("--why is empty");
-    expect(() => join("W3", { why: "x".repeat(161) })).toThrow("at most 160");
+    expect(() => join("W3", { why: "line one\nline two" })).toThrow("one line");
     expect(() => join("W3", { task: "nope" })).toThrow("no task 'nope'");
     expect(store.join("login-calm", { agent: "main", task: "calm", why: "y", asker: at("W3") }).joins!.id).toBe("login"); // named by a card that joined itself
     store.answer("login", "done", "", "screen");

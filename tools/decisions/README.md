@@ -1,13 +1,13 @@
 # Decisions
 
-The inboxes for decisions the user has to take, one per superagent, with one page for all. The rules agents follow are in [AGENT.md](AGENT.md), which every superagent loads.
+The inboxes for decisions the user has to take, one per superagent, with one page for all. The single canonical prompt agents follow is [AGENT.md](AGENT.md): every superagent loads it, and [WORKER.md](WORKER.md) is a symlink to the same content for the worker plugin. It asks for self-contained rich decision briefs in Markdown (`question`, `why`, option `label`/`detail`), with files, images and optional HTML visuals; there are no fixed character limits on decision text, only non-empty/format checks and semantic rules.
 
 - `cli.ts`: the command, built on [`axi-sdk-js`](https://www.npmjs.com/package/axi-sdk-js)
 - `store.ts`: the records and their rules, without packages
 - `deliver.ts`: brings an answer to whoever asked
 - `screen/`: the page where the user takes decisions, opened by the "Decisions" button in T3 Code
 - `check.ts`: what `hooks/home.py` runs when a superagent ends its turn. `last-message.ts` and `spoken.ts` find asks in the last message, `message-card.ts` turns a message ending in the card format into a card by itself, `turn.ts` reads the turn from the session file
-- the plugin for workers: `.claude-plugin/`, `bin/decisions`, `hooks/hooks.json`, `hook.ts`, `report.ts`, `WORKER.md`; the stop hook also opens cards from `message-card.ts`
+- the plugin for workers: `.claude-plugin/`, `bin/decisions`, `hooks/hooks.json`, `hook.ts`, `report.ts`, `WORKER.md` (symlink to `AGENT.md`); the stop hook also opens simple cards from `message-card.ts`
 - `tool.json`: which harness in which runtime was tested
 
 Once per clone: `cd tools/decisions && bun install --frozen-lockfile`. Tests: `bun test`, types: `bun run types`.
@@ -48,13 +48,13 @@ One question is one card, and a worker may open several: the page shows the card
 
 ### The plugin
 
-The folder is a Claude Code plugin. T3 Code's provider "Home Worker" (`orchestrators/t3/settings.json`) starts Claude with `--plugin-dir <home>/tools`, which loads every plugin in there; nothing is written into the worker's project. The worker gets the command `decisions`, `WORKER.md` at its start, and `hook.ts` at the end of each turn. That stops it at most once per turn, for:
+The folder is a Claude Code plugin. T3 Code's provider "Home Worker" (`orchestrators/t3/settings.json`) starts Claude with `--plugin-dir <home>/tools`, which loads every plugin in there; nothing is written into the worker's project. The worker gets the command `decisions`, the canonical prompt `AGENT.md` (also at `WORKER.md`) at its start, and `hook.ts` at the end of each turn. That stops it at most once per turn, for:
 
 - an answer it knows and has not carried out (once per answer), or a line of the user's without a reply
 - an ask in its last message without a card (once per question; not when it answers another worker)
 - a report to its superagent without the list "Chosen for the user", or with a choice that has no card
 
-It does nothing for threads that are not a superagent's worker, and an error in it never holds a worker back. A cancelled or crashed turn has no such hook. The files are read at each hook, so a change here reaches running workers at once; `hooks.json` and `WORKER.md` only new sessions.
+It does nothing for threads that are not a superagent's worker, and an error in it never holds a worker back. A cancelled or crashed turn has no such hook. The files are read at each hook, so a change here reaches running workers at once; `hooks.json` and `AGENT.md` only new sessions.
 
 **Adding the provider disturbs no thread. Changing or removing its entry in T3 Code ends every turn that runs on it** (both tried in 0.1.17), so do that only when no worker runs. To switch the plugin off at once, take its files away instead: the provider is then a plain Claude.
 
@@ -88,7 +88,7 @@ When a superagent ends its turn, `spoken.ts` looks for sentences in its last mes
 
 It misses unusual wording and sometimes stops for a sentence that asks for nothing; ending the turn again is enough then.
 
-When the last message ends in the exact card format (`message-card.ts`: a paragraph, a blank line, a bold `?` question, then 2–4 numbered options with exactly one `(recommended)` or `(önerilen)`), the stop hook of a worker or superagent opens the card itself, with the asker linked. No card when the user is chatting in that turn, when an open card with the same question from the same asker exists, or when the format or a limit fails; then the check above runs as before. Without a readable session file the safe choice is no card.
+The chat-ending shortcut is for simple choices only; rich decision briefs use `decisions ask`/`revise`. When the last message ends in the exact simple card format (`message-card.ts`: a paragraph, a blank line, a bold `?` question, then 2–4 numbered options with exactly one `(recommended)` or `(önerilen)`), the stop hook of a worker or superagent opens the card itself, with the asker linked. No card when the user is chatting in that turn, when an open card with the same question from the same asker exists, or when the format fails; then the check above runs as before. Without a readable session file the safe choice is no card.
 
 ## Records
 
