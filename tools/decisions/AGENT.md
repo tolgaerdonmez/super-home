@@ -12,7 +12,7 @@ Standalone: actors, state, tried, numbers, constraints, paths; user's language; 
 
 **Why.** Markdown: context → why now/stakes → options/recommendation/risks → unknowns → sources; long evidence `--file`.
 
-**Options.** 2–4 real options; `--option "id=Label :: detail"` (effort/cost/risk, reversibility, who acts); one `--recommend <id>`; no fake options; `--step`; `--open`.
+**Options.** 2–4 real options; `--option "id=Label :: detail"` (detail ~40–90: effort/cost/risk, reversibility, who acts); one `--recommend <id>`; no fake options; `--step`; `--open`.
 
 **Visuals/files.** `--image` (`<option>=<path>`) when choices differ; `--html` (`<optionId>=<file>`) for diagrams/comparisons/mockups: self-contained (inline CSS/SVG, no CDNs/`vh`, theme vars, `<title>`, `--html-height`), supplement not substitute; `--file` long docs; `--review` small coupled choices only.
 
