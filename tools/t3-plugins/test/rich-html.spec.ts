@@ -199,3 +199,22 @@ test("standalone phone page shows scriptless visual link and Open-in-T3 link, ne
   await expect(noJsPage.getByText("64 e-posta")).toBeVisible();
   await noJs.close();
 });
+
+test("line above the composer renders Markdown and the card's HTML visual in its unfolded card", async ({ t3, page, home }) => {
+  const visualPath = path.join(home.root, "line-flow.html");
+  fs.writeFileSync(visualPath, FLOW);
+  home.cli(["ask", "line-rich", "--agent", "main", "--task", "job", "--question", "Line flow visual?",
+    "--why", "**Compare** the flow before choosing.", "--option", "a=Per device", "--option", "b=Shared queue", "--recommend", "b",
+    "--html", visualPath, "--html-height", "180"]);
+
+  await t3.rowsRest();
+  await t3.row("alpha").locator("[data-sidebar-row]").click();
+  await page.locator('[data-mod-line="decisions"]').click();
+  const here = t3.frame("unfolded", "decisions");
+  const card = here.locator(".card", { hasText: "Line flow visual?" });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card.locator(".why strong")).toHaveText("Compare");
+  const frame = card.locator("iframe.line-html");
+  await expect(frame).toBeVisible({ timeout: 15_000 });
+  await expect(frame.contentFrame().getByText("64 e-posta")).toBeVisible({ timeout: 15_000 });
+});

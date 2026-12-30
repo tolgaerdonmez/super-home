@@ -19,3 +19,10 @@ main .options:has(.option img) { display: grid; grid-template-columns: repeat(au
 body.away main .option > kbd::before { content: "⌥"; }
 /* Under a finger, as in style.css. */
 @media (pointer: coarse) { footer { align-items: center; padding-top: 0; font-size: .875rem; } footer .link { min-height: 2.75rem; padding-block: 0; margin-block: 0; } .rows .soon { font-size: .875rem; } main .option > kbd { display: none; } }
+
+/* HTML visuals in the unfolded line: static, sandboxed, part of the card surface. */
+.html-visual { margin: .375rem 0 .25rem; }
+.html-slot { min-height: 0; }
+.line-html { display: block; width: 100%; border: 0; border-radius: .5rem; background: transparent; }
+.html-caption { font-size: .75rem; color: var(--muted-foreground); }
+.option-visuals { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }

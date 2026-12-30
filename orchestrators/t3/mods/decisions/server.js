@@ -139,6 +139,13 @@ export default ({ dataDir, send, status, watch }) => {
       if (!response.ok) throw new Error("The picture couldn't be opened.");
       return `data:${response.headers.get("content-type")};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`;
     },
+    /** Static HTML of an HTML visual, for the sandboxed line above the writing box. */
+    async html({ attachmentId }) {
+      if (typeof attachmentId !== "string" || !/^decision-[a-z0-9-]+-html$/.test(attachmentId)) throw new Error("There is no such visual.");
+      const response = await fetch(`${page}/html-attachment/${attachmentId}`);
+      if (!response.ok) throw new Error("The visual couldn't be opened.");
+      return response.text();
+    },
     /** Where the agent that asked can be opened, or null. */
     async thread({ id }) {
       const response = await fetch(`${page}/thread/${card(id).id}`, { redirect: "manual" });

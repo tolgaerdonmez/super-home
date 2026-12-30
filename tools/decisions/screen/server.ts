@@ -150,6 +150,22 @@ export function serve({ store = new Store(), port = PORT, theme = themeCss, runt
           case "/api/state": return json(state());
           case "/api/hello": return json({ screen: "home-decisions", home: store.home, version, t3Url: t3WebUrl(), pid: process.pid });
         }
+        const htmlAny = url.pathname.match(/^\/html-attachment\/([a-z0-9-]+)$/);
+        if (htmlAny) {
+          const wanted = htmlAny[1] ?? "";
+          const used = store.read().decisions.some((d) => [
+            ...(d.html ?? []),
+            ...(d.options ?? []).map((o) => o.html),
+            ...(d.review ?? []).flatMap((i) => [i.html, ...i.options.map((o) => o.html)]),
+          ].some((v) => v?.attachmentId === wanted));
+          try {
+            if (used && HTML_ATTACHMENT_RE.test(wanted)) {
+              const dir = fs.realpathSync(t3AttachmentsDir()), real = fs.realpathSync(path.join(dir, `${wanted}.html`));
+              if (path.dirname(real) === dir && fs.statSync(real).isFile()) return await document(real);
+            }
+          } catch { /* missing -> 404 */ }
+          return json({ error: "Not found" }, 404);
+        }
         const htmlMatch = url.pathname.match(/^\/html-file\/([a-z0-9-]+)\/(\d+)$/);
         if (htmlMatch) {
           const rec = store.read().decisions.find((x) => x.id === htmlMatch[1]), vis = rec?.html?.[Number(htmlMatch[2])];

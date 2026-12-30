@@ -1,7 +1,25 @@
 // Unfolded above a thread's writing box: a short list of what waits there. A press on one opens it like a question of T3 Code's own.
 // The line's "Start" begins at the first and goes from one to the next until nothing waits.
 import { answerByKeys } from "./keys.js";
-import { answerOf, button, cardOf, el, face, finishedOnes, icon, inOrder, onChange, put, reopened, say } from "./view.js";
+import { button, el, icon, makeView } from "./view.js";
+import { renderMarkdown } from "./markdown.js";
+
+const view = makeView({
+  io: globalThis.t3,
+  markdown: (target, text, { inline = false } = {}) => { target.innerHTML = renderMarkdown(text, { inline }); return target; },
+  visualsStore: {
+    add(slot, h) {
+      if (!slot || !h || typeof h.attachmentId !== "string") return;
+      const frame = el("iframe", "line-html");
+      frame.setAttribute("sandbox", "");
+      frame.setAttribute("title", h.title || "Decision visual");
+      frame.style.height = `${Math.max(120, Number(h.height) || 240)}px`;
+      slot.append(frame);
+      t3.call("html", { attachmentId: h.attachmentId }).then((html) => { frame.srcdoc = String(html ?? ""); }, () => { frame.replaceWith(el("p", "problem", "Görsel açılamadı.")); });
+    },
+  },
+});
+const { answerOf, cardOf, face, finishedOnes, inOrder, onChange, put, reopened, say } = view;
 
 const WORDS = {
   en: { undone: "Everything here is settled.", urgent: "Urgent", tab: "Open in the panel" },
