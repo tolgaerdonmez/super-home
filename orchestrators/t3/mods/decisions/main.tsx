@@ -17,6 +17,7 @@ import { previewEnvironment } from "~/state/preview";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useHtmlRenderTheme } from "~/hooks/useHtmlRenderTheme";
 import { localEnvironmentIdAtom } from "~/state/primaryEnvironment";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
 
 // T3 Code hands a module over as a namespace; t3-forge's default interop nests one more namespace level.
 const ChatMarkdown: any = (ChatMarkdownModule as any).default?.default ?? (ChatMarkdownModule as any).default ?? ChatMarkdownModule;
@@ -529,7 +530,11 @@ function makePlace(forge: any, modId: string, place: string, mountFn?: (root: HT
     live.current.setPictures = setPictures;
     const language = useSyncExternalStore(onLocaleChange, getLocale);
     live.current.language = language;
-    const environmentId = useAtomValue(localEnvironmentIdAtom);
+    const environmentId = useSyncExternalStore(
+      (notify) => appAtomRegistry.subscribe(localEnvironmentIdAtom, notify),
+      () => appAtomRegistry.get(localEnvironmentIdAtom) ?? null,
+      () => null,
+    );
     const navigate = useNavigate();
     live.current.navigate = navigate;
     live.current.envId = environmentId;
