@@ -18,6 +18,8 @@ A card stands alone without the thread: define actors/terms, current state, trie
 
 **Self-check.** Does someone without the thread understand why this matters and what each option does? Are numbers, risks, unknowns and the recommendation's reasoning present? Focused and proportionate, not a log dump?
 
+**Kalibrasyon.** Ayrıntı kararın ağırlığına göre olsun: basit karar 1–2 cümle bağlam + 2 seçenek (başlık/görsel yok); ayrıntılı karar tam brief + görsel. `--html` görseli kartla aynı temada, şeffaf ve çerçevesiz görünmeli.
+
 ## Asking and answering
 
 - Cards: `decisions ask <id> ...`, `revise <id>`, `withdraw <id> --reason "..."`. One question, one card; several fine. `--task` optional in worker threads.
