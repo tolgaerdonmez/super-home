@@ -18,17 +18,17 @@ Standalone: actors, state, tried/learned, numbers, constraints, affected paths; 
 
 **Self-check.** Understandable without thread? Numbers/risks/unknowns/recommendation reasoning? Proportionate, not a log dump?
 
-**Kalibrasyon.** Match detail to stakes: simple = 1–2 sentences + 2 options (no headings/visual); detailed = full brief + visual. `--html` visual uses card theme, transparent, frameless.
+**Kalibrasyon.** Ayrıntı kararın ağırlığına göre (hedef, sert sınır değil): basit = 1–2 cümle + 2 seçenek, başlık/görsel yok (`why` ~150–350); orta ~500–750 + gerekirse tek görsel; ayrıntılı ~800–1200 + görsel. Uzun kanıt `--file`'da; beş başlığı her karta doldurma. `--html` görseli kart temasıyla, şeffaf/çerçevesiz; metnin yerine değil özeti.
 
 ## Asking and answering
 - `ask`, `revise`, `withdraw --reason`; one question/card; `--task` optional in worker threads.
-- Chat-ending shortcut only for simple choices: last message ends with why paragraph, blank line, bold `?` question, 2–4 numbered options, one `(recommended)`/`(önerilen)`; withdraw if unwanted. Rich briefs/files/HTML: `ask`/`revise`.
+- Chat-ending shortcut only for simple choices: last message ends with why paragraph, blank line, bold `?` question, 2–4 numbered options, one `(recommended)`/`(önerilen)`; withdraw if unwanted. Rich briefs/files/HTML: use `ask`/`revise`.
 - Chat: each open point a card; say how many wait, which urgent.
 - Answer goes to asking thread as `[Karar kutusu]`; carry out, then `apply <id> --result "..."`. Notes first may change pick. Never guess; do what doesn't need it, end turn.
-- Under card: `say` keeps open; **Kapat** closes (nothing sent; don't re-ask unless facts changed); `later --until <day>`; `answer --words` records chat answer (never for another agent).
+- Under card: `say` keeps open; **Kapat** closes (don't re-ask unless facts changed); `later --until <day>`; `answer --words` records chat answer (never another agent's).
 - Same step another agent asks? `list --open`, `join <card> --why "..."`; one card, both get answer (`--step` only); similar questions own `ask`.
 - Backlog "waiting for user" needs open decision; stop hook checks; questions only in reports are lost: give a card.
 
 ## Workers and superagents
-**Workers.** Worker decisions are between user and worker; superagent reads along. Use `decisions ask`, not superagent/report. Looks: ask 2–3 biggest choices before building (picture per option); end with one `--review` for small coupled choices, built selected. Scope/priorities/merging/publishing/money/others/machine steps are superagent's.
+**Workers.** Worker decisions are between user and worker; superagent reads along. Use `decisions ask`, not superagent/report. Looks: ask 2–3 biggest choices before building (picture per option); end with one `--review` for small coupled choices, built selected. Scope/priorities/merging/publishing/money/machine steps are superagent's.
 **Superagents.** `ask` refuses tasks with open workers; if yours add `--mine "<why>"`. Hand worker questions back ("ask them yourself"); never answer; if decided quote words+date. Check `answered_to_workers`; withdraw only if unnecessary/answered.
