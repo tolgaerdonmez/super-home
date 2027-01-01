@@ -180,7 +180,7 @@ export function serve({ store = new Store(), port = PORT, theme = themeCss, runt
         }
         const attached = url.pathname.match(/^\/file\/([a-z0-9-]+)\/(\d+)$/);
         const file = attached && store.get(attached[1]!).files?.[Number(attached[2])];
-        if (file && DOCUMENT.test(file) && fs.existsSync(path.resolve(store.home, file))) return document(path.resolve(store.home, file));
+        if (file && (DOCUMENT.test(file) || /\.md$/i.test(file)) && fs.existsSync(path.resolve(store.home, file))) return document(path.resolve(store.home, file));
         const thread = url.pathname.match(/^\/thread\/([a-z0-9-]+)$/);
         if (thread) {
           const { asker } = store.get(thread[1]!);

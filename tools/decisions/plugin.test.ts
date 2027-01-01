@@ -44,7 +44,8 @@ test("a worker starts with one canonical prompt, and the command says its own na
   const help = run([path.join(import.meta.dir, "bin/decisions"), "ask", "--help"], "W", "", { PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin` });
   expect(help.code).toBe(0);
   expect(help.out).toContain("usage: decisions ask");
-  expect(help.out).toContain("decision brief");
+  expect(help.out).toContain("AGENT.md");
+  expect(help.out).not.toContain("--why is the full decision brief");
 });
 
 test("an answer the worker knows and has not carried out stops it once", () => {

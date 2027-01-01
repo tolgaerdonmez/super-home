@@ -14,61 +14,52 @@ const store = new Store();
 const orchestrators = await loadOrchestrators(store.home);
 // Workers run it from another project's folder.
 const RUN = process.env.DECISIONS_COMMAND ?? `bun ${process.cwd() === store.home ? "" : `${store.home}/`}tools/decisions/cli.ts`;
+const RULES = `Rules and brief style: ${path.join(import.meta.dir, "AGENT.md")} (WORKER.md is the same file).`;
+const withRules = (text: string) => `${text}\n${RULES}`;
 const HELP: Record<string, string> = {
-  ask: `usage: ${RUN} ask <id> --task <slug> --question "..." --why "<decision brief>" (options | --step | --open | --review <file>)
-One question, one card. Several cards are fine: the page shows those of one task together, in your order.
-A card must stand alone for a user who has not read your thread: define actors/terms, current state, what was tried/learned, key numbers, constraints, affected paths/projects. Write in the user's language, in plain words; Markdown is allowed in question, --why and option label/detail. No chat-dependent phrases; links go in --why, never inside an option.
---why is the full decision brief in Markdown (not a caption): 1) context/current state, 2) why now / what is blocked / deadline / stakes, 3) options/trade-offs + recommendation with honest reasoning and risks, 4) unknowns/assumptions/not verified, 5) sources/links/files. Long evidence goes in --file, never "in the chat".
-There are no fixed character limits; keep the card focused and proportionate (not a log dump).
---task can be left out in a worker's thread: it is then the worker's own task.
+  ask: withRules(`usage: ${RUN} ask <id> --task <slug> --question "..." --why "..." (--option ... | --step | --open | --review <file>)
+Creates one card. --task defaults to the worker's task in a worker thread.
 options:
-  --option "id=Label :: detail"  2 to 4 times; detail is Markdown: what happens next, effort/time/cost/risk, reversibility, who acts
-  --recommend <id>               required with options: what you would do
-  --step                         something only the user can do (log in, delete, sign); they answer done, not needed, won't, or pick a day
+  --option "id=Label :: detail"  2 to 4 times; Markdown label and detail
+  --recommend <id>               required with --option: the option you recommend
+  --step                         a task only the user can do (log in, delete, sign); answers are done, not needed, wont or a day
   --open                         no options: only the user knows the answer
-  --review <file.json>           small choices that belong together and that the user can wave through at once, on one card:
+  --review <file.json>           small coupled choices on one card; JSON list of items:
                                  [{"id":"corner","question":"Corners?","recommended":"round","options":[{"id":"round","label":"Round","image":"a.png"},{"id":"square","label":"Square"}]}]
-                                 "recommended" is what you built. 2 to 4 options each, pictures optional.
-                                 Not for big or independent questions: those get a card each
-  --mine "<why>"                 superagent only: you ask although a worker has the task (scope, priority, several tasks,
-                                 merge, publishing, money, messages to others, or a step on this machine)
+                                 "recommended" is what you built; 2 to 4 options per item
+  --mine "<why>"                 superagent only: why you ask instead of the worker
   --due <YYYY-MM-DD>             when the answer is needed
   --urgent                       cannot wait for the daily look
-  --image "id=path"              what that option looks like; the user picks it by its picture. Repeatable
-  --image <path>                 a picture for the whole question. Repeatable
-  --file <path>                  a document the user can open from the card, also on the phone. Repeatable
-  --html "[id=]path.html"          self-contained HTML diagram/chart (inline CSS/SVG/JS, T3 theme vars --background/--foreground/--card/--border/--muted-foreground/--primary), rendered in T3 by T3's own HtmlRenderFrame.
-                                 Plain path: card-level (up to 4, repeatable). "id=path": for one option. Phone shows caption + static view; no CDNs, no vh.
-  --html-height <px>             initial height of --html visuals: 80..2000 (default 360); the frame then grows to fit its content
-  --again <id> --changed "..."   asks an answered decision once more
-  --workflow-run <runId>         T3 workflow: the run whose wait receives the answer; needs --workflow-wait
-  --workflow-wait <waitName>     T3 workflow: the wait that receives the answer signal; needs --workflow-run
+  --image "id=path"              image for that option; repeatable
+  --image <path>                 image for the whole question; repeatable
+  --file <path>                  document to open from the card (PDF, text, HTML, CSV, image, Office; not .md); repeatable
+  --html "[id=]path.html"        self-contained HTML visual (inline CSS/SVG/JS, theme vars; no CDNs, no vh); plain path = card-level (up to 4, repeatable), "id=path" = for that option
+  --html-height <px>             initial height of --html visuals: 80..2000 (default 360); the frame grows to fit
+  --again <id> --changed "..."   asks an answered decision once more; --changed says what changed
+  --workflow-run <runId>         T3 workflow: run whose wait receives the answer; needs --workflow-wait
+  --workflow-wait <waitName>     T3 workflow: wait that receives the answer signal; needs --workflow-run
   --agent <name>                 only outside a superagent's or worker's thread
-Normal asks are answered to the thread that asked; a workflow ask is answered to the workflow wait as a signal, with the user's notes under single options or on spots of a picture if they wrote any. Go on with what does not depend on it, then end your turn.
-A decision inside a worker's task is asked by the worker and answered to the worker. Scope, priorities, merging, publishing, money and messages to others are its superagent's.
+Normal asks are answered to the thread that asked; a workflow ask signals the wait, with user notes under single options or picture spots.
 example:
-  ${RUN} ask site-colour --task new-site --question "Blue or green for the buttons?" --why "**Context:** the new site is ready and its pages wait for this. **Options:** both pass the contrast check; green is closer to the logo. **Recommendation:** blue, because the rest of the page already uses it. **Unknowns:** none." --option "blue=Blue :: matches the current pages; easy to change later" --option "green=Green :: closer to the logo; touches 6 CSS variables" --recommend blue`,
-  join: `usage: ${RUN} join <card> --why "..." [--task <slug>]
-Another agent already asks the user to do the very thing you wait for (a login, a command to run): wait for that card instead of asking again. One answer then reaches everybody.
-Only cards made with --step. A yes to another agent is not a yes to you: \`ask\` your own.
-Read the card first (\`${RUN} show <card>\`). Only when its answer, whatever it is, settles your case too. A question that is merely similar gets its own \`ask\`.
---why   one line: what you do after it. The user sees it
-You get an id of your own for \`apply\` and \`withdraw\`; both are yours alone and change nothing for the others.
-Open cards of everybody: ${RUN} list --open`,
-  revise: `usage: ${RUN} revise <id> [--task --question --why --option --recommend --step --open --due --urgent --image --file --html --html-height --clear-html]\nOnly the given fields change. New --option values replace all options, new --image values all images, new --file values all files, new --html values all card/option HTML visuals. --clear-html removes all HTML visuals.`,
-  list: `usage: ${RUN} list [--agent <name>] [--all | --open]\nYour own inbox, or that of --agent. Without --all: what is open, postponed, or answered and not carried out.\n--open: every card the user has in front of them, of all agents.`,
-  show: `usage: ${RUN} show <id>`,
-  answer: `usage: ${RUN} answer <id> [option] --words "<what the user wrote>" [--pick item=option] [--note "<option>=<their words>"]\n--pick is for a review: one per item the user changed; without it all stays as chosen.\n--note is what the user said about one option, chosen or not. In a review: "<item>=..." for the question, "<item>.<option>=..." for an option. Repeatable; with a note, --words may be missing.\nOnly for an answer the user gave in the chat. Never answer for them.`,
-  reopen: `usage: ${RUN} reopen <id>\nThe user takes back an answer that was not carried out yet, or a postponement.`,
-  later: `usage: ${RUN} later <id> --until <YYYY-MM-DD>\nOnly on the user's word. It returns on that day. A step the user answered with a promise ("tomorrow") goes here too.`,
-  say: `usage: ${RUN} say <id> "..." [--from user]\nA line under the decision. It stays open.`,
-  apply: `usage: ${RUN} apply <id> --result "<what was done>"`,
-  withdraw: `usage: ${RUN} withdraw <id> --reason "..."\n       ${RUN} withdraw --run <runId> --reason "..."\nThe user no longer has to decide this. With --run, withdraws every open or postponed card of that T3 workflow run.`,
-  check: `usage: ${RUN} check [--agent <name>]\nWhat the agent still has to do here. The stop hook runs the same check.`,
+  ${RUN} ask site-colour --task new-site --question "Blue or green for the buttons?" --why "Blue matches the rest of the page; green matches the logo." --option "blue=Blue :: matches current pages" --option "green=Green :: closer to the logo" --recommend blue`),
+  join: withRules(`usage: ${RUN} join <card> --why "..." [--task <slug>]
+Waits on an existing --step card instead of asking it again. --why is one line for the user; --task defaults to the worker's task.
+Returns your own id for \`apply\`/\`withdraw\`. Open cards: ${RUN} list --open`),
+  revise: withRules(`usage: ${RUN} revise <id> [--task --question --why --option --recommend --step --open --due --urgent --image --file --html --html-height --clear-html]\nOnly the given fields change. New --option values replace all options, new --image values all images, new --file values all files, new --html values all card/option HTML visuals. --clear-html removes all HTML visuals.`),
+  list: withRules(`usage: ${RUN} list [--agent <name>] [--all | --open]\nYour own inbox, or --agent's. Default: open, postponed, and answered-not-applied. --all: every state. --open: every open card of all agents.`),
+  show: withRules(`usage: ${RUN} show <id>\nOne card in full.`),
+  answer: withRules(`usage: ${RUN} answer <id> [option] --words "<what the user wrote>" [--pick item=option] [--note "<option>=<their words>"]\nRecords an answer the user gave in the chat. --pick is for a review: one per item the user changed; without it all stays as chosen.\n--note is what the user said about one option, chosen or not. In a review: "<item>=..." for the question, "<item>.<option>=..." for an option. Repeatable; with a note, --words may be missing.`),
+  reopen: withRules(`usage: ${RUN} reopen <id>\nThe user takes back an answer not yet carried out, or a postponement.`),
+  later: withRules(`usage: ${RUN} later <id> --until <YYYY-MM-DD>\nPostpones the card; it returns open on that day.`),
+  say: withRules(`usage: ${RUN} say <id> "..." [--from user]\nAdds a line under the card; it stays open. --from user records the user's words.`),
+  apply: withRules(`usage: ${RUN} apply <id> --result "<what was done>"`),
+  withdraw: withRules(`usage: ${RUN} withdraw <id> --reason "..."\n       ${RUN} withdraw --run <runId> --reason "..."\nWithdraws one card, or every open/postponed card of a T3 workflow run with --run.`),
+  check: withRules(`usage: ${RUN} check [--agent <name>]\nWhat the agent still has to do here. The stop hook runs the same check.`),
 };
 const TOP = `usage: ${RUN} <command>
 commands[${Object.keys(HELP).length}]: ${Object.keys(HELP).join(", ")}
-Run \`${RUN} <command> --help\` for its options. Without a command: the inbox.`;
+Run \`${RUN} <command> --help\` for its options. Without a command: the inbox.
+${RULES}`;
 
 /** More choices on one card than this get a hint, never a refusal. */
 const MANY = 4;

@@ -245,7 +245,7 @@ export default function homePiExtension(pi: any) {
         "## Running on Pi (home bridge active)",
         "You are on the Pi harness, not Claude Code. This extension runs home's hooks for you: `home.py` pre-tool on T3 MCP calls, post-tool on launch/delegate/settle, and `home.py hook stop` (inbox + backlog + unsaved files) when you try to end a turn.",
         "- Use the T3 MCP tools `mcp__t3-code__*` for threads. Never start, send to, or settle threads through shell `t3 thread` commands or direct curl to the T3 server: home's hooks cannot see shell calls.",
-        "- `decisions` is on PATH (or `bun tools/decisions/cli.ts`).",
+        "- `decisions` is on PATH (or `bun tools/decisions/cli.ts`); rules: `tools/decisions/AGENT.md`.",
         "- Real work for Pi workers goes in worker THREADS via `t3_thread_launch` (`title` = `<task-slug>: ...` with a lowercase-hyphen slug that has a `## <task-slug>` entry in `backlog.md`, `modelSelection` = `{\"instanceId\":\"homePi\",\"model\":\"<provider>/<model>\"}`, non-home `projectId`, `workspaceStrategy` for code work — `startFromOrigin:false` with local `baseRef` or `existing_worktree` — `runtimeMode: \"full-access\"`, brief starting with `You are a worker.` and ending with the exact line from `orchestrators/t3.md` with real absolute home path). `delegate_task` on Pi is hook-blocked except for short `role: \"research\"` or `\"review\"` helpers; never run main implementation work as a `delegate_task` subagent. Claude workers use `homeWorker`. Plain `pi` is refused by home's pre-tool hook.",
       ].join("\n");
       return { systemPrompt: `${event.systemPrompt}\n\n${piNote}${roleCache.text ? "\n\n" + roleCache.text : ""}` };
@@ -259,7 +259,7 @@ export default function homePiExtension(pi: any) {
       `You are a home worker running on Pi. \`decisions\` is on PATH (or run \`bun ${path.join(p.decisions, "cli.ts")}\`).`,
       `Report to your superagent with the MCP tool \`mcp__t3-code__t3_thread_send\` (already in your active tools): \`threadId\` = your superagent's thread id (at the end of your brief), \`mode: "queue"\`, and a message of at most 5 lines: task slug, result, what you need from it, report path.`,
       `Write your full report to \`${p.home}/tmp/<task-slug>/report.md\` (not inside your worktree): home's stop and settle checks look for that exact file and its \`## Chosen for the user\` section. Follow \`${p.home}/orchestrators/t3/brief.md\`.`,
-      `Follow the canonical decision prompt below; never start threads or subagents of your own.`,
+      `Follow the decision rules in AGENT.md below; never start threads or subagents of your own.`,
     ].join("\n");
     return { systemPrompt: `${event.systemPrompt}\n\n${workerNote}${workerRulesCache ? "\n\n" + workerRulesCache : ""}` };
   });

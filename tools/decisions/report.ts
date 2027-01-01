@@ -11,7 +11,7 @@ export function unreported(report: string, cards: string[]): string | null {
     else if (heading && section && heading[1]!.length <= level) break;
     else section?.push(line);
   }
-  const how = `One line per choice you made that was the user's: what you chose, one realistic alternative, whether you doubt it, and its card's id. Not on a card yet: ask, a card each for the big or independent ones, one \`decisions ask --review\` for small ones that belong together. If there were none: "None: <why>".`;
+  const how = `One line per choice: what you chose, one realistic alternative, whether you doubt it, and its card's id. If there were none: "None: <why>".`;
   if (!section) return `it has no section "## ${CHOSEN}". ${how}`;
   const items = section.filter((l) => /^([-*]|\d+[.)])\s/.test(l));
   if (!items.length) {
@@ -20,5 +20,5 @@ export function unreported(report: string, cards: string[]): string | null {
   }
   const named = (l: string) => cards.some((id) => new RegExp(`(?<![\\w-])${id}(?![\\w-])`).test(l)) || /\btold\b.*\d/i.test(l);
   const open = items.filter((l) => !named(l));
-  return open.length ? `the user never saw these choices: ${open.slice(0, 5).map((l) => l.slice(0, 100)).join(" | ")}. Ask them (\`decisions ask\`; \`--review\` for small ones that belong together) and write its id into each line, or "told <when>".` : null;
+  return open.length ? `the user never saw these choices: ${open.slice(0, 5).map((l) => l.slice(0, 100)).join(" | ")}. Ask them with \`decisions ask\` and write the card id into each line, or "told <when>".` : null;
 }
