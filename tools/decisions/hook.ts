@@ -37,7 +37,7 @@ async function problems(input: Input): Promise<string[]> {
     ? openMessageCard(store, { agent: workerOf, task: cardTask(store, workerOf, me.address.thread), asker: me, text: input.last_assistant_message }) !== null : false;
   // What another worker asked is answered to that worker.
   const { missing } = peerOnly || opened ? {} : askedOnlyHere(store, who, input.last_assistant_message, turn, mine);
-  if (missing) found.push(`Your message asks for something without a card: "${missing.sentence.slice(0, 160)}". If the user decides it, ask now with \`decisions ask\`; if your superagent does, end your turn again.`);
+  if (missing) found.push(`Your message asks for something: "${missing.sentence.slice(0, 160)}". If that is the user's to decide, ask them now with \`decisions ask\`: they don't read this message. If your superagent decides it and has your message, just end your turn again.`);
 
   // Home's rule: a worker reports in tmp/<task>/report.md and tells its superagent.
   const slug = work?.split(":")[0]!.trim() ?? "", report = path.join(store.home, "tmp", slug, "report.md");

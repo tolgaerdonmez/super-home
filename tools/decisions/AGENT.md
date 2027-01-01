@@ -14,7 +14,7 @@ Standalone: actors, state, tried, numbers, constraints, paths; user's language; 
 
 **Options.** 2–4 real options; `--option "id=Label :: detail"` (detail ~40–90: effort/cost/risk, reversibility, who acts); one `--recommend <id>`; no fake options; `--step`; `--open`.
 
-**Visuals/files.** `--image` (`<option>=<path>`) when choices differ; `--html` (`<optionId>=<file>`) for diagrams/comparisons/mockups: self-contained (inline CSS/SVG, no CDNs/`vh`, theme vars, `<title>`, `--html-height`), supplement not substitute; `--file` a long document (PDF/text/HTML/Office/image, never `.md`); `--review` small coupled choices only.
+**Visuals/files.** `--image` (`<option>=<path>`) when choices differ; `--html` (`<optionId>=<file>`) for diagrams/comparisons/mockups: self-contained (inline CSS/SVG, no CDNs/`vh`, theme vars, `<title>`, `--html-height`), supplement not substitute; `--file` long docs; `--review` small coupled choices only.
 
 **Kalibrasyon.** Ayrıntı kararın ağırlığına göre (hedef, sert sınır değil): basit 1–2 cümle + 2 seçenek, başlık/görsel yok (`why` ~120–250); orta ~300–450 + tek kompakt görsel; ayrıntılı ~500–700 + görsel. Görsel ayrıntıyı taşır, metin tekrar etmez. Uzun kanıt `--file`'da; beş başlığı her karta doldurma. `--html` görseli kart temasıyla, şeffaf/çerçevesiz.
 

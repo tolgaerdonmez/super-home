@@ -1,6 +1,7 @@
-// The chat-ending shortcut rule is in AGENT.md; this file only recognizes its exact format and opens the card.
-// A last message can become a card by itself, without understanding: a bold question ending in `?`, the
-// paragraph above it as `why`, and 2 to 4 numbered options with exactly one marked `(recommended)` or `(önerilen)`.
+// A last message can become a card by itself, without understanding: only the exact form counts.
+// This chat-ending shortcut is for simple choices; rich briefs use `decisions ask` (AGENT.md).
+// A bold question ending in `?`, the paragraph above it as `why`, and 2 to 4 numbered options with exactly one
+// marked `(recommended)` or `(önerilen)`.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";

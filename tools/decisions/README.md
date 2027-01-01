@@ -20,7 +20,7 @@ The phone opens it over Tailscale at `https://<this Mac>.<tailnet>.ts.net:8450`.
 
 Its looks and colours follow T3 Code: it shows the theme picked in T3 Code's window. T3 Code has no official way to ask for it, so `screen/t3-window.ts` reads the desktop app's own storage; if an update breaks that, the page falls back to the default in `~/.t3/userdata/settings.json`. Question, why, options, review items and messages render safe Markdown in `screen/markdown.js` (raw HTML is text; links are http(s), mailto or tel). The T3 mod uses T3 Code's own `ChatMarkdown` instead. The colours of T3 Code's built-in themes are a copy from its source (`packages/shared/src/themePalettes.ts`) in `screen/built-in-themes.json`. The page's server commits what it writes into the inboxes, a few seconds later (`screen/save.ts`).
 
-Documents given with `--file` open in a tab of their own (PDF, text, HTML, CSV, pictures; Office files download). Markdown files are rejected (put the text in the card or convert to PDF/text/HTML); older records with `.md` still open. They cannot run scripts or reach the page.
+Documents given with `--file` open in a tab of their own (PDF, Markdown, text, HTML, pictures; Office files download). They cannot run scripts or reach the page.
 
 Every half hour the server asks `claude auth status` when the login ends (`screen/login.ts`). Using the login does not move that date. A day before, it makes a card in main's inbox, unless there is one already.
 

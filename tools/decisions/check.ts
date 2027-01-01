@@ -29,7 +29,7 @@ try {
   }
   if (!opened) {
     const { missing, named } = askedOnlyHere(store, agent, text, turn, store.read().decisions.filter((d) => d.agent === agent));
-    if (missing) problems.push(`Your message asks the user for something that has no card: "${missing.sentence.slice(0, 160)}". Use \`ask\` now, or \`revise\` the card it belongs to; if nothing is needed, end your turn again.`);
+    if (missing) problems.push(`Your message asks the user for something that has no card: "${missing.sentence.slice(0, 160)}". What stands only in the chat gets lost: \`ask\` it now, or \`revise\` the card it belongs to. If nothing is needed from the user after all, just end your turn again.`);
     if (named) note = `Bunun kartı var, karar kutusunda: "${named.question}"`;
   }
 } catch (error) {

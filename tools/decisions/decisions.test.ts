@@ -300,17 +300,6 @@ test("a promise is not a done step: the card comes back on its day", () => {
   expect(() => store.later("choice", day(1))).toThrow("answered"); // only steps
 });
 
-test("markdown files are rejected as card attachments", () => {
-  fs.writeFileSync(path.join(home, "plan.md"), "# Plan\n");
-  fs.writeFileSync(path.join(home, "notes.txt"), "notes\n");
-  expect(() => store.ask(make({ files: ["plan.md"] }))).toThrow("cannot open");
-  const refusedMd = cli([...ASK, "--file", "plan.md"]);
-  expect(refusedMd.code).not.toBe(0);
-  expect(refusedMd.out).toContain("cannot open");
-  expect(cli([...ASK, "--file", "notes.txt"]).code).toBe(0);
-  expect(store.get("send-it").files).toEqual(["notes.txt"]);
-});
-
 test("a card must be readable on the phone and without the chat", () => {
   const refused = (more: Partial<Decision>) => expect(() => store.ask(make(more)));
   refused({ why: "Rezervasyonu sen yapıyorsun; linkler sohbette." }).toThrow("points to the chat");

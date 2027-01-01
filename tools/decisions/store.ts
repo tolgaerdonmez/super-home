@@ -126,15 +126,15 @@ export class Refused extends Error {
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const STEP: Option[] = [{ id: "done", label: "Yaptım" }, { id: "not-needed", label: "Gerek yok / zaten oldu" }, { id: "wont", label: "Yapmayacağım" }];
 const PATIENCE = 2 * 3600_000; // how long an answer may lie with a worker before its superagent hears of it
-/** What `--file` accepts and the page can show; older saved `.md` files still open. Anything else has to be converted first. */
-export const DOCUMENT = /\.(pdf|txt|html?|csv|png|jpe?g|webp|gif|docx|xlsx|pptx)$/i;
+/** What the page can show. Anything else has to be converted first. */
+export const DOCUMENT = /\.(pdf|md|txt|html?|csv|png|jpe?g|webp|gif|docx|xlsx|pptx)$/i;
 const PROMISE = /(?<!\p{L})(yarın|öbür gün|haftaya|sonra|akşam|pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar|tomorrow|later|tonight|next week)(?!\p{L})/iu;
 /** What a card must not say, because the user reads it on the phone and without the chat. */
 function unreadable(text: string, hasFile: boolean): string | undefined {
   if (/(?<!\p{L})(link|bağlantı|metin|metn|liste|ayrıntı|detay|resim|dosya|plan)\p{L}*(\s+\p{L}+)?\s+sohbette(?!\p{L})|\b(links?|text|details?|list|files?|pictures?)\s+(is|are)\s+in\s+the\s+chat\b/iu.test(text)) return "it points to the chat; put the link or the text into --why, or a longer text into a --file";
   if (/\blocalhost\b|127\.0\.0\.1|file:\/\//i.test(text)) return "localhost and file: links don't open on the phone; give the document with --file or a picture with --image";
   const paths = text.replace(/https?:\/\/\S+/g, "").match(/[^\s"'(]+\/[^\s"')]+\.(pdf|docx?|xlsx|pptx|md|html?)(?![\p{L}\d])/iu);
-  return paths && !hasFile ? `the user cannot open ${paths[0]} from its path; put the text into --why or give a PDF/text/HTML document with --file (not .md)` : undefined;
+  return paths && !hasFile ? `the user cannot open ${paths[0]} from its path; give it with --file` : undefined;
 }
 export function today(at = new Date()): string {
   const two = (n: number) => String(n).padStart(2, "0");
@@ -416,7 +416,7 @@ export class Store {
     if (d.due && !realDate(d.due)) wrong.push("--due must be a real date like 2026-12-30");
     for (const image of [...(d.images ?? []), ...[...d.options, ...inItems].flatMap((o) => o.image ?? [])]) if (!fs.existsSync(path.resolve(this.home, image))) wrong.push(`image ${image} does not exist`);
     for (const file of d.files ?? []) {
-      if (!DOCUMENT.test(file)) wrong.push(`the page cannot open ${file}; use PDF, text, HTML, CSV, image or Office (not .md)`);
+      if (!DOCUMENT.test(file)) wrong.push(`the page cannot open ${file}; make it a PDF`);
       else if (!fs.existsSync(path.resolve(this.home, file))) wrong.push(`file ${file} does not exist`);
     }
     for (const said of [d.question, d.why, d.again?.changed ?? "", ...(d.review ?? []).map((i) => i.question ?? ""), ...[...d.options, ...inItems].flatMap((o) => [o.label ?? "", o.detail ?? ""])]) {

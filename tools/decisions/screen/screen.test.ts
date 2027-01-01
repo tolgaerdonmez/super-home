@@ -81,10 +81,10 @@ test("a picture can belong to one option", async () => {
 });
 
 test("documents open from the card, without scripts and without the page's rights", async () => {
-  fs.writeFileSync(path.join(home, "plan.html"), "<h1>Plan</h1><script>1</script>");
+  fs.writeFileSync(path.join(home, "plan.md"), "# Plan\n<script>1</script>");
   fs.writeFileSync(path.join(home, "form.pdf"), "%PDF");
-  store.revise("go", { files: ["plan.html", "form.pdf"] });
-  expect((await state()).decisions[0]).toMatchObject({ files: ["plan.html", "form.pdf"] });
+  store.revise("go", { files: ["plan.md", "form.pdf"] });
+  expect((await state()).decisions[0]).toMatchObject({ files: ["plan.md", "form.pdf"] });
   const plan = await fetch(`${base}/file/go/0`);
   expect(await plan.text()).toContain("<h1>Plan</h1>");
   expect(plan.headers.get("content-security-policy")).toContain("sandbox");
